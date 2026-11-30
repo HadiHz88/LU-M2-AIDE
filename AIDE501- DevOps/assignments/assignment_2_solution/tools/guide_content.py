@@ -54,11 +54,11 @@ def build(E):
       ["Netlify CLI docs", c("https://docs.netlify.com/cli/get-started/")],
       ["GitLab predefined CI variables", c("https://docs.gitlab.com/ci/variables/predefined_variables/")],
       ["AWS IAM users", c("https://console.aws.amazon.com/iam/home#/users")],
-      ["AWS S3 (us-east-1)", c("https://s3.console.aws.amazon.com/s3/home?region=us-east-1")],
+      ["AWS S3 (eu-north-1)", c("https://s3.console.aws.amazon.com/s3/home?region=eu-north-1")],
       ["AWS CLI environment variables", c("https://docs.aws.amazon.com/sdkref/latest/guide/settings-reference.html#EVarSettings")],
       ["This guide on the web (copy buttons, tick boxes)",c("https://claude.ai/artifact/Gxkgk8z6WTmzfhjEx94Jet")],
       ["Your UAT site / prod site", c("https://uat--<site-name>.netlify.app") + " / " + c("https://<site-name>.netlify.app")],
-      ["Your S3 website", c("http://<bucket>.s3-website-us-east-1.amazonaws.com")]],
+      ["Your S3 website", c("http://<bucket>.s3-website.eu-north-1.amazonaws.com")]],
       [55, 119])
 
     E.add(blk("3. What is already provided (repo folder assignment_2_solution/)", "h1"))
@@ -108,7 +108,7 @@ def build(E):
       ("NOTE", "YAML indentation must be spaces. Visible whitespace helps you spot a tab or a wrong indent.")])
     E.step("S5", "Prepare accounts", None, [
       ("CHECK", "Netlify: signed in at app.netlify.com in a browser tab."),
-      ("CHECK", "AWS: signed in to the console, region selector (top right) on <b>US East (N. Virginia) us-east-1</b>."),
+      ("CHECK", "AWS: signed in to the console, region selector (top right) on <b>Europe (Stockholm) eu-north-1</b>."),
       ("CHECK", "Screen recorder ready: macOS <b>Cmd+Shift+5</b> -> Record Selected Portion / Entire Screen -> Options -> microphone. Pause/stop from the menu bar.")])
 
     # ------------------------------------------------------------------ part 1
@@ -236,13 +236,13 @@ def build(E):
       ("CLICK", "Open user gitlab -> <b>Security credentials</b> -> <b>Create access key</b> -> <b>Command Line Interface (CLI)</b> -> tick the confirmation -> Next -> Create."),
       ("OFF-CAM", "<b>Download .csv file</b>. Don't show the secret access key on camera.")])
     E.step("3.2", "S3 bucket as a static website", None, [
-      ("GO", c("https://s3.console.aws.amazon.com/s3/home?region=us-east-1") + " -> <b>Create bucket</b>."),
-      ("TYPE", f"Bucket type <b>General purpose</b>; name e.g. {c('hadi-gitlab-lab-2026')} (globally unique, lowercase); region us-east-1."),
+      ("GO", c("https://s3.console.aws.amazon.com/s3/home?region=eu-north-1") + " -> <b>Create bucket</b>."),
+      ("TYPE", f"Bucket type <b>General purpose</b>; name e.g. {c('hadi-gitlab-lab-2026')} (globally unique, lowercase); region <b>eu-north-1</b>."),
       ("CLICK", "Object Ownership: leave <b>ACLs disabled</b>. Untick <b>Block all public access</b> and tick the acknowledgement. -> <b>Create bucket</b>."),
       ("CLICK", "Open the bucket -> <b>Permissions</b> -> Bucket policy -> <b>Edit</b>."),
       ("PASTE", f"Contents of {c('aws/s3-bucket-policy.json')} with your bucket name in the Resource ARN -> <b>Save changes</b>."),
       ("CLICK", "<b>Properties</b> -> Static website hosting -> <b>Edit</b> -> Enable -> Host a static website -> Index document " + c("index.html") + " -> Save."),
-      ("SHOW", f"Copy the <b>Bucket website endpoint</b> (bottom of Properties): {c('http://<bucket>.s3-website-us-east-1.amazonaws.com')}.")])
+      ("SHOW", f"Copy the <b>Bucket website endpoint</b> (bottom of Properties): {c('http://<bucket>.s3-website.eu-north-1.amazonaws.com')}. Note the <b>dot</b> before the region: the pipeline builds this same address in " + c('AWS_S3_WEBSITE') + ".")])
     E.add(("codefile", "aws/s3-bucket-policy.json"))
     E.step("3.3", "AWS keys as GitLab variables", None, [
       ("GO", "GitLab: Settings -> CI/CD -> Variables -> Add variable (twice)."),

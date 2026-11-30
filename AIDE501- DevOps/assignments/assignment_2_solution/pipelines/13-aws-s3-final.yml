@@ -18,7 +18,10 @@ variables:
   NETLIFY_SITE_ID: "REPLACE-WITH-YOUR-SITE-ID"
   NETLIFY_SITE_NAME: "REPLACE-WITH-YOUR-SITE-NAME"
   AWS_S3_BUCKET: "REPLACE-WITH-YOUR-BUCKET-NAME"
-  AWS_DEFAULT_REGION: "us-east-1"
+  AWS_DEFAULT_REGION: "eu-north-1"
+  # Website endpoint. eu-north-1 uses a DOT before the region (s3-website.REGION);
+  # older regions such as us-east-1 use a dash (s3-website-REGION).
+  AWS_S3_WEBSITE: "http://$AWS_S3_BUCKET.s3-website.$AWS_DEFAULT_REGION.amazonaws.com/"
 
 build_website:
   image: node:23-slim
@@ -97,7 +100,7 @@ aws_s3:
     - aws s3 sync ./build/ "s3://$AWS_S3_BUCKET" --delete
     - echo "Bucket content AFTER upload:"
     - aws s3 ls "s3://$AWS_S3_BUCKET" --recursive
-    - echo "Website -> http://$AWS_S3_BUCKET.s3-website-$AWS_DEFAULT_REGION.amazonaws.com/"
+    - echo "Website -> $AWS_S3_WEBSITE"
 
 aws_smoke_test:
   stage: deploy_aws
@@ -107,5 +110,5 @@ aws_smoke_test:
   needs:
     - aws_s3
   script:
-    - wget -qO- "http://$AWS_S3_BUCKET.s3-website-$AWS_DEFAULT_REGION.amazonaws.com/" | grep 'GitLab'
+    - wget -qO- "$AWS_S3_WEBSITE" | grep 'GitLab'
     - echo "S3 website is up"

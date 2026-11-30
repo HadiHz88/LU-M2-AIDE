@@ -27,7 +27,7 @@ Context for a new session (another machine, new Claude session). Read this first
 | One project | Parts 1–3 all happen in one GitLab project. The PDF's second fork for AWS is dropped; AWS becomes an extra `deploy_aws` stage. |
 | Security section | *Embedding Security* (PDF pp. 35–40: Docker-in-Docker, Trivy, GitLab templates) is **not** part of the deliverable, so it is skipped. |
 | Accounts | The user says the GitLab, Netlify and AWS accounts are ready. |
-| Region | AWS `us-east-1`, so the website endpoint is `BUCKET.s3-website-us-east-1.amazonaws.com`. |
+| Region | AWS **`eu-north-1`** (Stockholm), switched from us-east-1 at the user's request. The website endpoint uses a dot: `BUCKET.s3-website.eu-north-1.amazonaws.com`, built in the pipeline variable `AWS_S3_WEBSITE`. |
 
 ### Fixes compared with the PDF and the upstream repo
 

@@ -78,7 +78,7 @@ are in the YAML — replace every `REPLACE-WITH-…` placeholder.
 
 **AWS** (before Part 3; PDF pp.28–34)
 1. IAM user `gitlab` → attach `AmazonS3FullAccess` (or `aws/iam-s3-deploy-policy.json`) → access key for *CLI* → download CSV.
-2. S3 → general-purpose bucket, unique name, **us-east-1**, untick *Block all public access*.
+2. S3 → general-purpose bucket, unique name, **eu-north-1**, untick *Block all public access*.
 3. *Permissions → Bucket policy* → paste `aws/s3-bucket-policy.json` with your bucket name.
 4. *Properties → Static website hosting* → enable, index document `index.html`.
 5. Delete the access key after grading.
@@ -102,4 +102,4 @@ are in the YAML — replace every `REPLACE-WITH-…` placeholder.
 - Fast-forward merge needs the feature branch up to date with `main`: create each feature branch **after** the previous MR is merged, or click *Rebase* on the MR.
 - With *Pipelines must succeed*, the MR's merge button stays disabled until the branch pipeline is green — that is the point to show.
 - On `features/netlify` with step 12, the deploy jobs vanish from the pipeline (rules = main only). After the merge, the `main` pipeline shows `netlify_uat` running and `netlify_prod` waiting with a ▶ button (pipeline status *blocked*).
-- The S3 website endpoint is `http://` only (no https), and in us-east-1 its format is `BUCKET.s3-website-us-east-1.amazonaws.com`.
+- The S3 website endpoint is `http://` only (no https). In eu-north-1 its format is `BUCKET.s3-website.eu-north-1.amazonaws.com` (dot before the region; older regions like us-east-1 use a dash). The pipeline builds it in `AWS_S3_WEBSITE`; if you change region, check it against *Properties → Static website hosting*.
