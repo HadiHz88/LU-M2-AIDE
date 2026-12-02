@@ -1,0 +1,37 @@
+# Section 4: expose the website through the cluster's Ingress controller.
+#   Minikube: `minikube addons enable ingress` installs ingress-nginx.
+#   K3s:      Traefik is installed out of the box.
+# Both mark their IngressClass as the cluster default, so no
+# ingressClassName is needed and this one file works on both clusters.
+#
+# Only the frontend is exposed: /api goes through nginx in the frontend pods.
+#
+#   kubectl get ingress -n m2-project
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: campus-events
+  namespace: m2-project
+  labels:
+    app.kubernetes.io/part-of: campus-events
+spec:
+  rules:
+    - host: campus-events.127.0.0.1.nip.io # Minikube: resolves to 127.0.0.1 (minikube tunnel)
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  name: http
+    - http: # no host: any other name or a bare IP (e.g. the EC2 public IP on K3s)
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  name: http

@@ -1,0 +1,78 @@
+# Section 10: every setting you are expected to customise lives here.
+# Override any of them at install time without editing this file:
+#   helm upgrade --install campus-events ./myapp -n m2-project --create-namespace \
+#     --set backend.image.tag=1.1.0 --set ingress.host=1.2.3.4.nip.io
+# or with a second file: -f my-values.yaml
+
+# Resource names start with this (default: the release name, e.g. "campus-events").
+fullnameOverride: ""
+
+# --- Frontend image, replicas, Service -------------------------------------
+frontend:
+  image:
+    repository: docker.io/REPLACE-WITH-DOCKERHUB-USER/campus-events-frontend
+    tag: "1.0.0"
+    pullPolicy: IfNotPresent
+  replicaCount: 3
+  service:
+    type: ClusterIP # ClusterIP behind the Ingress; NodePort or LoadBalancer also work
+    port: 8080
+    nodePort: null # only used with type NodePort, e.g. 30080
+  # Extra environment variables (name: value), added to the container as is.
+  env: {}
+  resources:
+    requests: { cpu: 20m, memory: 32Mi }
+    limits: { memory: 128Mi }
+
+# --- Backend image, replicas, Service --------------------------------------
+backend:
+  image:
+    repository: docker.io/REPLACE-WITH-DOCKERHUB-USER/campus-events-backend
+    tag: "1.0.0"
+    pullPolicy: IfNotPresent
+  replicaCount: 3
+  service:
+    type: ClusterIP # internal only
+    port: 3000
+  env:
+    NODE_OPTIONS: --max-old-space-size=192 # heap below the 256Mi memory limit
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { memory: 256Mi }
+
+# --- Database (PostgreSQL + PersistentVolumeClaim) -------------------------
+database:
+  image:
+    repository: postgres
+    tag: 18-alpine
+  name: campus_events
+  user: app
+  service:
+    port: 5432
+  storage:
+    size: 1Gi
+    storageClassName: "" # empty = the cluster default (K3s: local-path, Minikube: standard)
+  resources:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { memory: 512Mi }
+
+# --- Ingress ----------------------------------------------------------------
+ingress:
+  enabled: true
+  className: "" # empty = the cluster's default IngressClass (K3s: traefik, Minikube: nginx)
+  # A name that resolves to the node. nip.io maps <ip>.nip.io to <ip>, no DNS setup needed.
+  host: campus-events.127.0.0.1.nip.io
+  annotations: {}
+
+# --- Application configuration -> ConfigMap (non-secret) --------------------
+config:
+  APP_ENV: helm
+  APP_MESSAGE: Deployed with Helm
+
+# --- Secrets -> Secret ------------------------------------------------------
+# Leave empty: the chart generates random values on the first install and keeps
+# them on every upgrade (it reads the existing Secret back with `lookup`).
+# Set them only if you need known values: --set-string secrets.jwtSecret=...
+secrets:
+  postgresPassword: ""
+  jwtSecret: ""

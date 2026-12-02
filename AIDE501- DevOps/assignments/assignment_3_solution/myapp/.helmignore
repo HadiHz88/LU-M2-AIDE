@@ -1,0 +1,6 @@
+.DS_Store
+._*
+.git/
+*.swp
+*.bak
+.gitkeep

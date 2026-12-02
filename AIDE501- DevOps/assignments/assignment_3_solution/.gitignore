@@ -1,0 +1,18 @@
+# Dependencies and build output
+node_modules/
+dist/
+
+# Secrets: never commit them
+.env
+*.pem
+*.key
+kubeconfig*
+*-kubeconfig.yaml
+k8s/02-secret.yaml
+
+# Helm
+myapp/charts/*.tgz
+
+# OS noise
+.DS_Store
+._*

@@ -1,0 +1,9 @@
+# Section 4: everything of this project lives in its own namespace.
+#   kubectl apply -f k8s/00-namespace.yaml
+#   kubectl get namespaces
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: m2-project
+  labels:
+    app.kubernetes.io/part-of: campus-events

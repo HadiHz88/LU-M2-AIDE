@@ -1,0 +1,64 @@
+# Campus Events: three services, built from source on your machine.
+#
+#   cp .env.example .env          # then put real secrets in .env
+#   docker compose up --build -d
+#   open http://localhost:8080
+#
+# Only the frontend publishes a port. The backend and the database are
+# reachable only from inside the compose network (by service name).
+name: campus-events
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (see .env.example)}
+      POSTGRES_DB: campus_events
+    volumes:
+      - db-data:/var/lib/postgresql # named volume: data survives `docker compose down`
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d campus_events"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      args:
+        APP_VERSION: ${TAG:-dev}
+    # The same name and tag that scripts/publish.sh pushes to Docker Hub.
+    image: ${DOCKERHUB_USER:-local}/campus-events-backend:${TAG:-dev}
+    environment:
+      # Same variable names as in Kubernetes (ConfigMap + Secret). "db" is the
+      # compose service name, resolved by Docker's internal DNS.
+      PGHOST: db
+      PGPORT: 5432
+      PGDATABASE: campus_events
+      PGUSER: app
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env (see .env.example)}
+      PORT: 3000
+      APP_ENV: docker-compose
+      APP_MESSAGE: Running with Docker Compose on this machine
+    depends_on:
+      db:
+        condition: service_healthy # wait until Postgres accepts connections
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        APP_VERSION: ${TAG:-dev}
+    image: ${DOCKERHUB_USER:-local}/campus-events-frontend:${TAG:-dev}
+    environment:
+      BACKEND_URL: http://backend:3000 # written into nginx.conf at start
+    ports:
+      - "${WEB_PORT:-8080}:8080" # host:container
+    depends_on:
+      backend:
+        condition: service_healthy # nginx needs "backend" to resolve at startup
+
+volumes:
+  db-data:

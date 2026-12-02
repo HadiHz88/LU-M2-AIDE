@@ -1,0 +1,1375 @@
+<title>Kubernetes Recording Script</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+/* Layout: sticky section rail on the left, guide sections on the right; each step is a card of tagged actions. */
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --fg: #1b2230; --muted: #5d6676; --line: #dde1e8;
+  --accent: #3b5bdb; --accent-soft: #e7ecfd; --code-bg: #f0f2f6; --mark: #fff1b8;
+  --ok: #1f8a4c; --ok-soft: #e3f5ea; --bad: #c92a2a; --bad-soft: #fde8e8; --man: #6b4fc9; --man-soft: #eee9fb;
+  --t-go: #3b5bdb; --t-click: #6b4fc9; --t-type: #1f7a8c; --t-show: #1f8a4c; --t-say: #5d6676; --t-note: #b35c00; --t-off: #c92a2a;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12151c; --surface: #1a1f29; --fg: #e4e8f0; --muted: #98a1b2; --line: #2c3340;
+  --accent: #8ea4ff; --accent-soft: #232c4a; --code-bg: #141821; --mark: #5a4a12;
+  --ok: #5fd08f; --ok-soft: #173826; --bad: #ff8a8a; --bad-soft: #3d1c1c; --man: #b9a6ff; --man-soft: #2b2447;
+  --t-go: #6f8bff; --t-click: #9b82f0; --t-type: #3fb0c6; --t-show: #3fbf74; --t-say: #8a93a5; --t-note: #e08a2c; --t-off: #f06464; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #12151c; --surface: #1a1f29; --fg: #e4e8f0; --muted: #98a1b2; --line: #2c3340;
+  --accent: #8ea4ff; --accent-soft: #232c4a; --code-bg: #141821; --mark: #5a4a12;
+  --ok: #5fd08f; --ok-soft: #173826; --bad: #ff8a8a; --bad-soft: #3d1c1c; --man: #b9a6ff; --man-soft: #2b2447;
+  --t-go: #6f8bff; --t-click: #9b82f0; --t-type: #3fb0c6; --t-show: #3fbf74; --t-say: #8a93a5; --t-note: #e08a2c; --t-off: #f06464; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 15px/1.55 var(--sans); }
+a { color: var(--accent); }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 32px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; grid-template-columns: 240px minmax(0,1fr); gap: 40px; }
+.intro { grid-column: 1 / -1; display: grid; gap: 12px; max-width: 780px; }
+.eyebrow { font: 500 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0; font-size: clamp(26px, 4vw, 36px); line-height: 1.15; font-weight: 600; text-wrap: balance; }
+.lead { margin: 0; color: var(--muted); max-width: 65ch; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 13px; color: var(--muted); }
+.facts b { color: var(--fg); font-weight: 600; font-variant-numeric: tabular-nums; }
+.intro .tablewrap { max-width: 520px; }
+nav { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px); align-self: start; max-height: calc(100vh - 32px); overflow: auto; font-size: 13px; }
+nav > ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+nav > ol > li > a { font-weight: 600; color: var(--fg); text-decoration: none; }
+nav ol ol { list-style: none; margin: 6px 0 0; padding: 0 0 0 12px; border-left: 2px solid var(--line); display: grid; gap: 4px; }
+nav ol ol a { color: var(--muted); text-decoration: none; display: block; }
+nav ol ol a.done { text-decoration: line-through; opacity: .6; }
+nav a:hover, nav a:focus-visible { color: var(--accent); }
+main { display: grid; gap: 48px; min-width: 0; }
+.sec { display: grid; gap: 14px; scroll-margin-top: 16px; min-width: 0; }
+.sec > h2 { margin: 0; padding-bottom: 6px; border-bottom: 2px solid var(--fg); font-size: 22px; font-weight: 600; }
+.sec > p { margin: 0; max-width: 72ch; }
+.small { font-size: 13px; color: var(--muted); }
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+th { background: var(--code-bg); font-weight: 600; font-size: 13px; }
+tr:last-child td { border-bottom: 0; }
+.step { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; display: grid; gap: 10px; scroll-margin-top: 16px; min-width: 0; }
+.step.is-done { opacity: .55; }
+.shead { display: flex; align-items: center; gap: 10px; }
+.shead h3 { margin: 0; font-size: 16px; font-weight: 600; }
+.snum { font: 500 12px/1 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; min-width: 2.4em; }
+.tick { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; cursor: pointer; flex: none; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.branch { font: 500 12px/1 var(--mono); padding: 5px 8px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); }
+.chip { display: inline-flex; align-items: center; gap: 6px; font: 500 12px/1 var(--sans); padding: 4px 10px 4px 8px; border-radius: 999px; }
+.chip i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.chip-passed { background: var(--ok-soft); color: var(--ok); }
+.chip-failed { background: var(--bad-soft); color: var(--bad); }
+.chip-manual { background: var(--man-soft); color: var(--man); }
+.acts { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.act { display: grid; grid-template-columns: 64px minmax(0,1fr); gap: 10px; align-items: start; }
+.tag { font: 600 10.5px/1 var(--mono); letter-spacing: .04em; text-align: center; padding: 4px 0; border-radius: 4px; color: #fff; margin-top: 2px; }
+.tag-go { background: var(--t-go); } .tag-click { background: var(--t-click); } .tag-type { background: var(--t-type); }
+.tag-show { background: var(--t-show); } .tag-say { background: var(--t-say); } .tag-note { background: var(--t-note); } .tag-off { background: var(--t-off); }
+.tag-run { background: var(--fg); }
+.act-run .codewrap { margin-top: 0; }
+.act-run .codewrap pre { padding: 10px 76px 10px 12px; max-height: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tag { color: #10131a; } }
+:root[data-theme="dark"] .tag { color: #10131a; }
+.act-say > div { font-style: italic; color: var(--muted); }
+.act-off > div, .act-note > div { font-weight: 500; }
+code { font: 13px/1.4 var(--mono); background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+a code { color: var(--accent); }
+.yml { border-top: 1px dashed var(--line); padding-top: 8px; }
+.yml summary { cursor: pointer; font-size: 13px; font-weight: 500; color: var(--accent); }
+.muted { color: var(--muted); font: 12px var(--mono); margin-left: 6px; }
+.filelabel { font: 500 12px var(--mono); color: var(--muted); margin-bottom: -8px; }
+.codewrap { position: relative; margin-top: 8px; min-width: 0; }
+.codewrap pre { margin: 0; background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto; max-height: 520px; }
+.codewrap pre code { background: none; padding: 0; white-space: pre; overflow-wrap: normal; }
+mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 2px; }
+.copy { position: absolute; top: 8px; right: 8px; font: 500 12px/1 var(--sans); padding: 6px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; }
+.copy:hover { border-color: var(--accent); color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 860px) {
+  .wrap { grid-template-columns: minmax(0,1fr); gap: 28px; }
+  nav { position: static; max-height: none; }
+  nav ol ol { display: none; }
+  nav > ol { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+  .act { grid-template-columns: 56px minmax(0,1fr); }
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+<div class="wrap">
+  <header class="intro"><span class="eyebrow">AIDE501 - Assignment 3</span><h1>Deploying Campus Events with Kubernetes: working guide</h1><p class="lead">Step-by-step instructions for doing and recording all 11 sections of the assignment: Git, Docker, Minikube on your Mac (sections 3-8), K3s on an AWS EC2 instance instead of a VirtualBox VM (section 9), Helm (section 10) and GitHub Actions (section 11). Every command is printed in full; each line has a tag that says what kind of action it is.</p><div class="tablewrap"><table><thead><tr><th>Tag</th><th>Meaning</th></tr></thead><tbody><tr><td>RUN</td><td>Run this in the terminal (copy button on the web page).</td></tr><tr><td>GO</td><td>Navigate to a page / menu.</td></tr><tr><td>CLICK</td><td>Press a button or menu item.</td></tr><tr><td>TYPE / PASTE</td><td>Enter exactly this text.</td></tr><tr><td>SHOW</td><td>Point at this on camera (scroll, zoom in, hover).</td></tr><tr><td>SAY</td><td>Suggested narration.</td></tr><tr><td>CHECK</td><td>Verify before moving on.</td></tr><tr><td>OFF-CAM</td><td>Pause the recording: secrets on screen.</td></tr><tr><td>NOTE</td><td>Pitfall or explanation.</td></tr></tbody></table></div>
+    <div class="facts"><span><b>11</b> assignment sections</span><span><b>46</b> steps incl. setup</span><span>Video <b>~25-30 min</b> after cutting waits</span><span>Recording session <b>~3-4 h</b></span><span>Same content as <code>WORKING-GUIDE.pdf</code></span></div>
+  </header>
+  <nav aria-label="Guide sections"><ol><li><a href="#what-is-asked-and-what-was-decided">What is asked and what was decided</a></li><li><a href="#links">Links</a></li><li><a href="#what-is-already-provided-folder-assignme">What is already provided (folder assignment_3_solution/)</a></li><li><a href="#values-you-will-collect">Values you will collect</a></li><li><a href="#setup-before-recording">Setup (before recording)</a><ol><li><a href="#s-s1">S1 Accounts and CLI logins</a></li><li><a href="#s-s2">S2 Shell variables used by every command</a></li><li><a href="#s-s3">S3 Screen recorder</a></li></ol></li><li><a href="#section-1-github-repository-branches-pul">Section 1 - GitHub repository, branches, pull requests</a><ol><li><a href="#s-1-1">1.1 Create the repository</a></li><li><a href="#s-1-2">1.2 Branch feat/app: the application code</a></li></ol></li><li><a href="#section-2-docker-containerization">Section 2 - Docker containerization</a><ol><li><a href="#s-2-1">2.1 Branch feat/docker: Dockerfiles and Compose</a></li><li><a href="#s-2-2">2.2 Build and run locally</a></li><li><a href="#s-2-3">2.3 Persistent database storage</a></li><li><a href="#s-2-4">2.4 Push the images to Docker Hub (1.0.0 and 1.1.0)</a></li></ol></li><li><a href="#section-3-kubernetes-environment-mac">Section 3 - Kubernetes environment (Mac)</a><ol><li><a href="#s-3-1">3.1 Install the tools</a></li><li><a href="#s-3-2">3.2 Start the cluster</a></li><li><a href="#s-3-3">3.3 Kubernetes version, two ways</a></li></ol></li><li><a href="#section-4-deploy-the-application-on-mini">Section 4 - Deploy the application on Minikube</a><ol><li><a href="#s-4-1">4.1 Branch feat/k8s-manifests</a></li><li><a href="#s-4-2">4.2 Namespace m2-project</a></li><li><a href="#s-4-3">4.3 Configuration: ConfigMap and Secret</a></li><li><a href="#s-4-4">4.4 Database with persistent storage</a></li><li><a href="#s-4-5">4.5 Backend, and backend-to-database communication</a></li><li><a href="#s-4-6">4.6 Frontend, and frontend-to-backend communication</a></li><li><a href="#s-4-7">4.7 Services and Ingress</a></li><li><a href="#s-4-8">4.8 Verify the complete application</a></li></ol></li><li><a href="#section-5-scaling">Section 5 - Scaling</a><ol><li><a href="#s-5-1">5.1 From three replicas to five</a></li><li><a href="#s-5-2">5.2 Down to two</a></li></ol></li><li><a href="#section-6-self-healing">Section 6 - Self-healing</a><ol><li><a href="#s-6-1">6.1 Delete a pod and watch it come back</a></li></ol></li><li><a href="#section-7-configmaps-and-secrets">Section 7 - ConfigMaps and Secrets</a><ol><li><a href="#s-7-1">7.1 Create them (and how)</a></li><li><a href="#s-7-2">7.2 Inspect them</a></li><li><a href="#s-7-3">7.3 Used as environment variables</a></li><li><a href="#s-7-4">7.4 Change the ConfigMap, see it in the app</a></li></ol></li><li><a href="#section-8-rolling-updates-and-rollbacks">Section 8 - Rolling updates and rollbacks</a><ol><li><a href="#s-8-1">8.1 Update the backend to 1.1.0 and monitor it</a></li><li><a href="#s-8-2">8.2 Deployment history</a></li><li><a href="#s-8-3">8.3 A broken release, then a rollback</a></li><li><a href="#s-8-4">8.4 Pause Minikube</a></li></ol></li><li><a href="#section-9-k3s-on-an-aws-ec2-instance-ins">Section 9 - K3s on an AWS EC2 instance (instead of VirtualBox)</a><ol><li><a href="#s-9-1">9.1 Launch the instance</a></li><li><a href="#s-9-2">9.2 Save the IP and the key</a></li><li><a href="#s-9-3">9.3 Install K3s</a></li><li><a href="#s-9-4">9.4 Configure kubectl on the Mac for K3s</a></li><li><a href="#s-9-5">9.5 Deploy the same manifests on K3s</a></li><li><a href="#s-9-6">9.6 Test from the host machine</a></li></ol></li><li><a href="#section-10-helm-chart">Section 10 - Helm chart</a><ol><li><a href="#s-10-1">10.1 Install Helm, branch feat/helm-chart</a></li><li><a href="#s-10-2">10.2 Customize values.yaml</a></li><li><a href="#s-10-3">10.3 Deploy with Helm</a></li><li><a href="#s-10-4">10.4 Upgrade, history, rollback with Helm</a></li></ol></li><li><a href="#section-11-github-actions-pipeline">Section 11 - GitHub Actions pipeline</a><ol><li><a href="#s-11-1">11.1 Prepare the server for the pipeline</a></li><li><a href="#s-11-2">11.2 Secrets and variables in GitHub</a></li><li><a href="#s-11-3">11.3 Branch ci/github-actions: pull request run</a></li><li><a href="#s-11-4">11.4 Merge: the pipeline deploys</a></li><li><a href="#s-11-5">11.5 A code change, end to end</a></li></ol></li><li><a href="#troubleshooting">Troubleshooting</a></li><li><a href="#cleanup-after-grading">Cleanup after grading</a></li></ol></nav>
+  <main><section class="sec" id="what-is-asked-and-what-was-decided"><h2>What is asked and what was decided</h2><p>Assignment PDF: <code>AIDE501- DevOps/assignments/Assignment 3.pdf</code> (3 pages, 11 sections). Same format as Assignment 2: you record a video that shows each section working.</p><div class="tablewrap"><table><thead><tr><th>Decision</th><th>Detail</th></tr></thead><tbody><tr><td>Application</td><td>Campus Events from Assignment 1 (React + nginx, Express, PostgreSQL). The Assignment 2 lab app has no backend or database.</td></tr><tr><td>Sections 3-8</td><td>On your <b>Mac</b>: Docker Desktop + Minikube (Docker driver) + kubectl.</td></tr><tr><td>Section 9</td><td>K3s on an <b>Ubuntu EC2 instance</b> (eu-north-1, t3.medium) instead of a VirtualBox VM.</td></tr><tr><td>Sections 10-11</td><td>Helm release and GitHub Actions deployment on the same K3s cluster.</td></tr><tr><td>CI/CD path</td><td>GitHub Actions builds and pushes the images, then <b>SSHes into EC2</b> and runs <code>helm upgrade</code>. The Kubernetes API is never opened to GitHub.</td></tr><tr><td>Images</td><td>Two <b>public</b> Docker Hub repositories: <code>&lt;user&gt;/campus-events-frontend</code> and <code>&lt;user&gt;/campus-events-backend</code>; the tag is the version (1.0.0, 1.1.0, sha-xxxxxxx). Multi-arch: arm64 (Mac) + amd64 (EC2).</td></tr><tr><td>Ingress host</td><td><code>campus-events.127.0.0.1.nip.io</code> on Minikube (with <code>minikube tunnel</code>), <code>&lt;EC2_IP&gt;.nip.io</code> on K3s. nip.io turns any IP into a hostname: no /etc/hosts edits.</td></tr><tr><td>Replicas</td><td>Frontend and backend start with <b>3</b> replicas each (section 5 scales the backend to 5, then 2). Postgres: 1 replica with a PersistentVolumeClaim.</td></tr></tbody></table></div></section><section class="sec" id="links"><h2>Links</h2><div class="tablewrap"><table><thead><tr><th>What</th><th>Where</th></tr></thead><tbody><tr><td>Assignment 1 app (source of the code)</td><td><code>AIDE501- DevOps/assignments/assignment_1_solution/</code></td></tr><tr><td>GitHub: new repository / your repos</td><td><a href="https://github.com/new" target="_blank" rel="noopener"><code>https://github.com/new</code></a></td></tr><tr><td>Docker Hub: your repositories</td><td><a href="https://hub.docker.com/repositories" target="_blank" rel="noopener"><code>https://hub.docker.com/repositories</code></a></td></tr><tr><td>Docker Hub: personal access tokens</td><td><a href="https://app.docker.com/settings/personal-access-tokens" target="_blank" rel="noopener"><code>https://app.docker.com/settings/personal-access-tokens</code></a></td></tr><tr><td>Minikube docs (start, tunnel, ingress)</td><td><a href="https://minikube.sigs.k8s.io/docs/start/" target="_blank" rel="noopener"><code>https://minikube.sigs.k8s.io/docs/start/</code></a></td></tr><tr><td>kubectl cheat sheet</td><td><a href="https://kubernetes.io/docs/reference/kubectl/quick-reference/" target="_blank" rel="noopener"><code>https://kubernetes.io/docs/reference/kubectl/quick-reference/</code></a></td></tr><tr><td>K3s quick start</td><td><a href="https://docs.k3s.io/quick-start" target="_blank" rel="noopener"><code>https://docs.k3s.io/quick-start</code></a></td></tr><tr><td>Helm docs</td><td><a href="https://helm.sh/docs/" target="_blank" rel="noopener"><code>https://helm.sh/docs/</code></a></td></tr><tr><td>AWS EC2 console (Stockholm)</td><td><a href="https://eu-north-1.console.aws.amazon.com/ec2/home?region=eu-north-1#Instances:" target="_blank" rel="noopener"><code>https://eu-north-1.console.aws.amazon.com/ec2/home?region=eu-north-1#Instances:</code></a></td></tr><tr><td>This guide on the web (copy buttons, tick boxes)</td><td><code>https://claude.ai/artifact/TPmWubUuH3mg9yWTzhNjxX</code></td></tr><tr><td>Your app on Minikube / on K3s</td><td><a href="http://campus-events.127.0.0.1.nip.io" target="_blank" rel="noopener"><code>http://campus-events.127.0.0.1.nip.io</code></a> / <code>http://&lt;EC2_IP&gt;.nip.io</code></td></tr></tbody></table></div></section><section class="sec" id="what-is-already-provided-folder-assignme"><h2>What is already provided (folder assignment_3_solution/)</h2><p>The folder is the <b>final content of the GitHub repository</b>. During the recording you copy it into a new repository piece by piece, one branch and one pull request per task, so the Git history tells the story of the project.</p><div class="tablewrap"><table><thead><tr><th>Path</th><th>What it is</th><th>Section</th></tr></thead><tbody><tr><td><code>backend/</code>, <code>frontend/</code></td><td>The Assignment 1 app with three additions: <code>GET /api/info</code> (version + pod name + ConfigMap values), <code>GET /api/livez</code> (liveness probe), and the version baked into each image.</td><td>1, 2</td></tr><tr><td><code>*/Dockerfile</code>, <code>frontend/nginx.conf.template</code></td><td>Multi-stage, non-root, multi-arch images. nginx proxies <code>/api</code> to <code>${BACKEND_URL}</code>, set from the environment.</td><td>2</td></tr><tr><td><code>docker-compose.yml</code>, <code>.env.example</code></td><td>Local run: 3 containers, named volume, env vars.</td><td>2</td></tr><tr><td><code>scripts/publish.sh</code></td><td>Build amd64+arm64 images and push both to Docker Hub with a version tag.</td><td>2</td></tr><tr><td><code>k8s/00 ... 06-*.yaml</code></td><td>Raw manifests: namespace, ConfigMap, Secret example, DB (PVC + Deployment + Service), backend, frontend, Ingress.</td><td>4-9</td></tr><tr><td><code>myapp/</code></td><td>The Helm chart, in the structure the PDF asks for (plus <code>pvc.yaml</code> and <code>_helpers.tpl</code>).</td><td>10</td></tr><tr><td><code>.github/workflows/ci-cd.yml</code></td><td>Lint, build + push, deploy to K3s over SSH, smoke test.</td><td>11</td></tr><tr><td><code>README.md</code></td><td>The repository README (section 1 asks for one).</td><td>1</td></tr><tr><td><code>WORKING-GUIDE.pdf</code>, <code>recording-script.html</code></td><td>This guide (PDF and web). Not copied to the repository.</td><td>-</td></tr><tr><td><code>tools/</code></td><td><code>guide_content.py</code> holds this guide's text; the two build scripts render it.</td><td>-</td></tr></tbody></table></div><p class="small">Everything was tested before writing this guide: Docker Compose, then a throwaway Minikube cluster with the raw manifests (Ingress, load balancing, scaling, self-healing, rolling update with 300/300 requests answered, broken version, rollback, data surviving a database pod deletion) and the Helm chart (install, upgrade, failed upgrade rolled back automatically, <code>helm rollback</code>). The workflow passes actionlint. Not tested: K3s on EC2 and the real GitHub Actions run, which happen for the first time while you record.</p></section><section class="sec" id="values-you-will-collect"><h2>Values you will collect</h2><div class="tablewrap"><table><thead><tr><th>Name</th><th>Where it comes from</th><th>Goes into</th><th>Value</th></tr></thead><tbody><tr><td>Docker Hub username</td><td>hub.docker.com, top right</td><td><code>DH</code> in <code>~/a3.env</code>, GitHub variable <code>DOCKERHUB_USERNAME</code></td><td></td></tr><tr><td>Docker Hub token</td><td>Docker Hub, personal access tokens (Read &amp; Write)</td><td><code>docker login</code>, GitHub secret <code>DOCKERHUB_TOKEN</code></td><td>(secret)</td></tr><tr><td>GitHub username</td><td><code>gh auth status</code></td><td>repository URL</td><td></td></tr><tr><td>EC2 public IPv4</td><td>EC2 console, instance details</td><td><code>EC2_IP</code> in <code>~/a3.env</code>, GitHub variable <code>EC2_HOST</code></td><td></td></tr><tr><td>EC2 key file</td><td>downloaded when creating the key pair</td><td><code>~/.ssh/campus-events-k3s.pem</code>, GitHub secret <code>EC2_SSH_KEY</code></td><td>(secret)</td></tr><tr><td>App secrets</td><td>generated with <code>openssl rand</code></td><td>Kubernetes Secret (never written down)</td><td>(secret)</td></tr></tbody></table></div></section><section class="sec" id="setup-before-recording"><h2>Setup (before recording)</h2><article class="step" id="s-s1">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-s1" data-key="s-s1" aria-label="Mark step S1 done">
+<span class="snum">S1</span><h3>Accounts and CLI logins</h3></header>
+<div class="meta"><span class="branch">Mac terminal</span></div>
+<ol class="acts"><li class="act act-show"><span class="tag tag-show">CHECK</span><div>GitHub: signed in. The GitHub CLI is installed and logged in (<code>brew install gh</code> if needed):</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r1">Copy</button><pre id="code-r1"><code>gh auth status</code></pre></div></div></li><li class="act act-show"><span class="tag tag-show">CHECK</span><div>Docker Hub account exists. AWS console signed in, region <b>Europe (Stockholm) eu-north-1</b>.</div></li><li class="act act-show"><span class="tag tag-show">CHECK</span><div>Homebrew works: <code>brew --version</code>. Docker Desktop installed and running (whale icon in the menu bar).</div></li><li class="act act-note"><span class="tag tag-note">NOTE</span><div>Docker Desktop: Settings -> Resources: at least <b>4 CPUs and 6 GB memory</b>, since Minikube takes 4 GB of it.</div></li></ol></article><article class="step" id="s-s2">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-s2" data-key="s-s2" aria-label="Mark step S2 done">
+<span class="snum">S2</span><h3>Shell variables used by every command</h3></header>
+<div class="meta"><span class="branch">Mac terminal</span></div>
+<ol class="acts"><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r2">Copy</button><pre id="code-r2"><code>cat &gt; ~/a3.env &lt;&lt;&#x27;EOF&#x27;
+export SOL=&quot;/Volumes/Hadi&#x27;s External Storage/Uni/LU-M2-AIDE/AIDE501- DevOps/assignments/assignment_3_solution&quot;
+export REPO=&quot;$HOME/campus-events-k8s&quot;
+export DH=<mark>REPLACE-WITH-DOCKERHUB-USER</mark>        # your Docker Hub username, lowercase
+export KEY=&quot;$HOME/.ssh/campus-events-k3s.pem&quot; # EC2 key (section 9)
+# export EC2_IP=...                           # filled in at section 9
+EOF
+open -e ~/a3.env</code></pre></div></div></li><li class="act act-type"><span class="tag tag-type">TYPE</span><div>Replace <code>REPLACE-WITH-DOCKERHUB-USER</code> in the editor, save, close.</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r3">Copy</button><pre id="code-r3"><code>source ~/a3.env &amp;&amp; echo &quot;$DH $REPO&quot;</code></pre></div></div></li><li class="act act-note"><span class="tag tag-note">NOTE</span><div>Every new terminal tab starts with <code>source ~/a3.env</code>. You will use up to 3 tabs: <b>Tab 1</b> main work (Minikube), <b>Tab 2</b> long-running commands (<code>minikube tunnel</code>, <code>kubectl get pods -w</code>), <b>Tab 3</b> K3s on EC2 (section 9 onward).</div></li></ol></article><article class="step" id="s-s3">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-s3" data-key="s-s3" aria-label="Mark step S3 done">
+<span class="snum">S3</span><h3>Screen recorder</h3></header>
+
+<ol class="acts"><li class="act act-show"><span class="tag tag-show">CHECK</span><div>macOS <b>Cmd+Shift+5</b> -> Record Entire Screen -> Options -> microphone. Terminal font size 16-18 pt so commands are readable.</div></li><li class="act act-note"><span class="tag tag-note">NOTE</span><div>Cut the waiting (image pushes, pods starting) in editing. Pause for OFF-CAM steps.</div></li></ol></article></section><section class="sec" id="section-1-github-repository-branches-pul"><h2>Section 1 - GitHub repository, branches, pull requests</h2><p>The repository starts with only the README and .gitignore on main. Each later section adds its files on its own branch and merges them with a pull request. Start recording.</p><article class="step" id="s-1-1">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-1-1" data-key="s-1-1" aria-label="Mark step 1.1 done">
+<span class="snum">1.1</span><h3>Create the repository</h3></header>
+<div class="meta"><span class="branch">Tab 1</span><span class="chip chip-passed"><i></i>repo on GitHub</span></div>
+<ol class="acts"><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r4">Copy</button><pre id="code-r4"><code>source ~/a3.env
+mkdir -p &quot;$REPO&quot; &amp;&amp; cd &quot;$REPO&quot;
+git init -b main
+cp &quot;$SOL/README.md&quot; &quot;$SOL/.gitignore&quot; .
+git add -A &amp;&amp; git commit -m &quot;docs: add readme and gitignore&quot;
+gh repo create campus-events-k8s --public --source=. --remote=origin --push</code></pre></div></div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div><code>cat .gitignore</code>: <code>.env</code>, <code>*.pem</code>, kubeconfigs and <code>node_modules</code> never reach Git.</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r5">Copy</button><pre id="code-r5"><code>gh repo view --web</code></pre></div></div></li><li class="act act-say"><span class="tag tag-say">SAY</span><div>A public GitHub repository with a README and a .gitignore. From now on, every change arrives through a pull request.</div></li></ol></article><article class="step" id="s-1-2">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-1-2" data-key="s-1-2" aria-label="Mark step 1.2 done">
+<span class="snum">1.2</span><h3>Branch feat/app: the application code</h3></header>
+<div class="meta"><span class="branch">Tab 1, in $REPO</span></div>
+<ol class="acts"><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r6">Copy</button><pre id="code-r6"><code>git switch -c feat/app
+rsync -a --exclude Dockerfile --exclude .dockerignore --exclude nginx.conf.template \
+  &quot;$SOL/backend&quot; &quot;$SOL/frontend&quot; .
+cp &quot;$SOL/api.http&quot; .
+git status --short | head -20</code></pre></div></div></li><li class="act act-say"><span class="tag tag-say">SAY</span><div>The frontend is React served by nginx, the backend an Express REST API, and the database PostgreSQL: the app from assignments 1 and 2.</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r7">Copy</button><pre id="code-r7"><code>git add -A &amp;&amp; git commit -m &quot;feat(app): add campus events frontend and backend&quot;
+git push -u origin feat/app
+gh pr create --base main --fill</code></pre></div></div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div>Run <code>gh pr view --web</code>: the pull request on GitHub, its <b>Files changed</b> tab and the commit.</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r8">Copy</button><pre id="code-r8"><code>gh pr merge --merge --delete-branch
+git switch main &amp;&amp; git pull --ff-only
+git log --oneline --graph -5</code></pre></div></div></li><li class="act act-say"><span class="tag tag-say">SAY</span><div>Every task has its own branch; it reaches main only through a pull request. Here feat/app is merged.</div></li></ol></article><p class="small">Section 1 continues in every later section: branches <code>feat/docker</code>, <code>feat/k8s-manifests</code>, <code>feat/helm-chart</code>, <code>ci/github-actions</code> and <code>feat/new-tagline</code> each get a pull request.</p></section><section class="sec" id="section-2-docker-containerization"><h2>Section 2 - Docker containerization</h2><article class="step" id="s-2-1">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-2-1" data-key="s-2-1" aria-label="Mark step 2.1 done">
+<span class="snum">2.1</span><h3>Branch feat/docker: Dockerfiles and Compose</h3></header>
+<div class="meta"><span class="branch">Tab 1</span></div>
+<ol class="acts"><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r9">Copy</button><pre id="code-r9"><code>git switch -c feat/docker
+cp &quot;$SOL&quot;/backend/{Dockerfile,.dockerignore} backend/
+cp &quot;$SOL&quot;/frontend/{Dockerfile,.dockerignore,nginx.conf.template} frontend/
+cp &quot;$SOL&quot;/{docker-compose.yml,.env.example} .
+mkdir -p scripts &amp;&amp; cp &quot;$SOL/scripts/publish.sh&quot; scripts/</code></pre></div></div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div>Open <code>backend/Dockerfile</code> and <code>frontend/Dockerfile</code> in an editor (<code>code .</code> or <code>open -e</code>): multi-stage, non-root, <code>ARG APP_VERSION</code> baked into the image, <code>--platform=$BUILDPLATFORM</code> for fast multi-arch builds.</div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div><code>frontend/nginx.conf.template</code>: <code>proxy_pass ${BACKEND_URL};</code> is filled in from an environment variable when the container starts.</div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div><code>docker-compose.yml</code>: 3 services, the named volume <code>db-data</code> (persistent storage), environment variables, only the frontend publishes a port.</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r10">Copy</button><pre id="code-r10"><code>git add -A &amp;&amp; git commit -m &quot;feat(docker): add dockerfiles, compose and publish script&quot;
+git push -u origin feat/docker
+gh pr create --base main --fill</code></pre></div></div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div>Run <code>gh pr view --web</code>: the pull request on GitHub, its <b>Files changed</b> tab and the commit.</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r11">Copy</button><pre id="code-r11"><code>gh pr merge --merge --delete-branch
+git switch main &amp;&amp; git pull --ff-only
+git log --oneline --graph -5</code></pre></div></div></li><li class="act act-say"><span class="tag tag-say">SAY</span><div>Every task has its own branch; it reaches main only through a pull request. Here feat/docker is merged.</div></li></ol><details class="yml"><summary>Show the file <code>backend/Dockerfile</code></summary><div class="codewrap"><button class="copy" type="button" data-target="code-s-2-1">Copy</button><pre id="code-s-2-1"><code># Backend image: Node.js + Express REST API (multi-stage).
+# Build:  docker build --build-arg APP_VERSION=1.0.0 -t campus-events-backend ./backend
+
+# ---------- Stage 1: install dependencies ----------
+# $BUILDPLATFORM = the machine running the build. All dependencies are plain
+# JavaScript (no native addons), so node_modules is the same on amd64 and
+# arm64: install once, natively, instead of under slow QEMU emulation.
+FROM --platform=$BUILDPLATFORM node:22-alpine AS deps
+WORKDIR /app
+# Copy only the manifests first. This layer (and the slow `npm ci`) is cached
+# and reused until package*.json changes, so code edits rebuild in seconds.
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
+
+# ---------- Stage 2: runtime ----------
+FROM node:22-alpine
+# The version is baked into the image and returned by GET /api/info, so you can
+# see which image a pod runs during a rolling update or a rollback.
+ARG APP_VERSION=dev
+ENV NODE_ENV=production APP_VERSION=$APP_VERSION
+WORKDIR /app
+
+# The app needs `node`, not `npm`. npm (and its own bundled dependencies) is
+# where image scanners find most CVEs in Node images, so we do not ship it.
+# Also apply the latest Alpine security patches at build time.
+RUN apk upgrade --no-cache \
+ &amp;&amp; rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+           /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
+
+COPY --from=deps /app/node_modules ./node_modules
+COPY package.json ./
+COPY src ./src
+
+# Do not run as root: the official node image ships an unprivileged &quot;node&quot; user.
+# Numeric form (uid 1000) so Kubernetes&#x27; runAsNonRoot check can verify it.
+USER 1000
+
+EXPOSE 3000
+
+# Docker marks the container healthy/unhealthy from this (see `docker ps`).
+# Kubernetes ignores HEALTHCHECK and uses the probes in the manifests instead.
+HEALTHCHECK --interval=10s --timeout=3s --start-period=20s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:3000/api/health || exit 1
+
+# Exec form: node is PID 1 and receives SIGTERM from `docker stop` directly.
+CMD [&quot;node&quot;, &quot;src/index.js&quot;]</code></pre></div></details></article><article class="step" id="s-2-2">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-2-2" data-key="s-2-2" aria-label="Mark step 2.2 done">
+<span class="snum">2.2</span><h3>Build and run locally</h3></header>
+<div class="meta"><span class="branch">Tab 1</span><span class="chip chip-passed"><i></i>3 containers healthy</span></div>
+<ol class="acts"><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r13">Copy</button><pre id="code-r13"><code>cp .env.example .env
+sed -i &#x27;&#x27; &quot;s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 24)/&quot; .env
+sed -i &#x27;&#x27; &quot;s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/&quot; .env
+sed -i &#x27;&#x27; &quot;s/^DOCKERHUB_USER=.*/DOCKERHUB_USER=$DH/&quot; .env</code></pre></div></div></li><li class="act act-note"><span class="tag tag-note">NOTE</span><div><code>.env</code> holds secrets: it is git-ignored. Don't <code>cat</code> it on camera.</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r14">Copy</button><pre id="code-r14"><code>docker compose up --build -d
+docker compose ps
+docker images | grep campus-events</code></pre></div></div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div>All three containers <i>healthy</i>; the backend and database have no host port.</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r15">Copy</button><pre id="code-r15"><code>curl -s localhost:8080/api/health; echo
+curl -s localhost:8080/api/info; echo
+open http://localhost:8080</code></pre></div></div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div>In the browser: Home, Events, <b>Sign in -> Register</b> a user, <b>Create</b> an event, About page (environment <code>docker-compose</code>).</div></li><li class="act act-say"><span class="tag tag-say">SAY</span><div>Containers talk by service name: nginx reaches http://backend:3000, the backend reaches the database at host db.</div></li></ol></article><article class="step" id="s-2-3">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-2-3" data-key="s-2-3" aria-label="Mark step 2.3 done">
+<span class="snum">2.3</span><h3>Persistent database storage</h3></header>
+<div class="meta"><span class="branch">Tab 1</span></div>
+<ol class="acts"><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r16">Copy</button><pre id="code-r16"><code>docker compose down        # removes the containers, keeps the volume
+docker volume ls | grep campus-events
+docker compose up -d
+curl -s localhost:8080/api/stats; echo</code></pre></div></div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div><code>&quot;users&quot;:1</code> and your event: the data survived because it lives in the named volume, not in the container.</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r17">Copy</button><pre id="code-r17"><code>docker compose down</code></pre></div></div></li></ol></article><article class="step" id="s-2-4">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-2-4" data-key="s-2-4" aria-label="Mark step 2.4 done">
+<span class="snum">2.4</span><h3>Push the images to Docker Hub (1.0.0 and 1.1.0)</h3></header>
+<div class="meta"><span class="branch">Tab 1</span><span class="chip chip-passed"><i></i>4 tags on Docker Hub</span></div>
+<ol class="acts"><li class="act act-off"><span class="tag tag-off">OFF-CAM</span><div>Docker Hub -> Account settings -> <b>Personal access tokens</b> -> Generate: description <code>campus-events-k8s</code>, access <b>Read &amp; Write</b>. Copy it.</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r18">Copy</button><pre id="code-r18"><code>docker login -u &quot;$DH&quot;     # paste the token as the password</code></pre></div></div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r19">Copy</button><pre id="code-r19"><code>scripts/publish.sh &quot;$DH&quot; 1.0.0
+scripts/publish.sh &quot;$DH&quot; 1.1.0</code></pre></div></div></li><li class="act act-note"><span class="tag tag-note">NOTE</span><div>Two versions now, so section 8 has something to update to. The build runs natively; only the final stage of the amd64 image is emulated. Expect 2-4 minutes per version (cut it).</div></li><li class="act act-go"><span class="tag tag-go">GO</span><div><a href="https://hub.docker.com/repositories" target="_blank" rel="noopener"><code>https://hub.docker.com/repositories</code></a> -> both repositories, <b>Public</b>, tags 1.0.0 and 1.1.0, each with OS/ARCH linux/amd64 and linux/arm64.</div></li><li class="act act-show"><span class="tag tag-show">CHECK</span><div>If a repository shows <b>Private</b>: open it -> Settings -> Make public. Otherwise Kubernetes needs a pull secret.</div></li><li class="act act-say"><span class="tag tag-say">SAY</span><div>One tag, two architectures: the same image runs on my Apple Silicon Mac and on an x86 EC2 instance.</div></li></ol></article></section><section class="sec" id="section-3-kubernetes-environment-mac"><h2>Section 3 - Kubernetes environment (Mac)</h2><article class="step" id="s-3-1">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-3-1" data-key="s-3-1" aria-label="Mark step 3.1 done">
+<span class="snum">3.1</span><h3>Install the tools</h3></header>
+<div class="meta"><span class="branch">Tab 1</span></div>
+<ol class="acts"><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r20">Copy</button><pre id="code-r20"><code>docker version --format &#x27;Docker Desktop engine {{.Server.Version}}&#x27;
+brew install kubectl minikube
+kubectl version --client
+minikube version</code></pre></div></div></li><li class="act act-note"><span class="tag tag-note">NOTE</span><div>If kubectl is already installed (Docker Desktop ships one), brew may warn that it is linked already; that's fine. Without Homebrew: download the binaries from the Minikube and kubectl docs.</div></li></ol></article><article class="step" id="s-3-2">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-3-2" data-key="s-3-2" aria-label="Mark step 3.2 done">
+<span class="snum">3.2</span><h3>Start the cluster</h3></header>
+<div class="meta"><span class="branch">Tab 1</span><span class="chip chip-passed"><i></i>node Ready</span></div>
+<ol class="acts"><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r21">Copy</button><pre id="code-r21"><code>minikube start --driver=docker --cpus=4 --memory=4096</code></pre></div></div></li><li class="act act-say"><span class="tag tag-say">SAY</span><div>Minikube runs a one-node Kubernetes cluster inside a Docker container on my Mac.</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r22">Copy</button><pre id="code-r22"><code>minikube status
+kubectl cluster-info
+kubectl get nodes -o wide
+kubectl config current-context</code></pre></div></div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div>Node <code>minikube</code> <b>Ready</b>; context <code>minikube</code>.</div></li></ol></article><article class="step" id="s-3-3">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-3-3" data-key="s-3-3" aria-label="Mark step 3.3 done">
+<span class="snum">3.3</span><h3>Kubernetes version, two ways</h3></header>
+<div class="meta"><span class="branch">Tab 1</span></div>
+<ol class="acts"><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r23">Copy</button><pre id="code-r23"><code>kubectl version
+minikube kubectl -- version
+minikube kubectl -- get pods -A</code></pre></div></div></li><li class="act act-say"><span class="tag tag-say">SAY</span><div>kubectl version shows the client and the server version. minikube kubectl runs a kubectl that matches the cluster version.</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r24">Copy</button><pre id="code-r24"><code>minikube addons enable ingress
+minikube addons list | grep -E &#x27;ingress |storage&#x27;
+kubectl get pods -n ingress-nginx</code></pre></div></div></li><li class="act act-note"><span class="tag tag-note">NOTE</span><div>The ingress addon installs ingress-nginx; it is needed in section 4. Wait until the controller pod is Running.</div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div>Optional: <code>minikube dashboard</code> opens the Kubernetes dashboard in the browser (Ctrl+C to stop).</div></li></ol></article></section><section class="sec" id="section-4-deploy-the-application-on-mini"><h2>Section 4 - Deploy the application on Minikube</h2><article class="step" id="s-4-1">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-4-1" data-key="s-4-1" aria-label="Mark step 4.1 done">
+<span class="snum">4.1</span><h3>Branch feat/k8s-manifests</h3></header>
+<div class="meta"><span class="branch">Tab 1</span></div>
+<ol class="acts"><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r25">Copy</button><pre id="code-r25"><code>git switch -c feat/k8s-manifests
+cp -R &quot;$SOL/k8s&quot; .
+sed -i &#x27;&#x27; &quot;s/<mark>REPLACE-WITH-DOCKERHUB-USER</mark>/$DH/g&quot; k8s/*.yaml
+ls k8s &amp;&amp; grep -n &quot;image:&quot; k8s/*.yaml</code></pre></div></div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div>One file per piece, numbered in apply order. <code>02-secret.yaml.example</code> has no <code>.yaml</code> ending, so <code>kubectl apply -f k8s/</code> never applies the placeholder secret.</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r26">Copy</button><pre id="code-r26"><code>git add -A &amp;&amp; git commit -m &quot;feat(k8s): add kubernetes manifests for the m2-project namespace&quot;
+git push -u origin feat/k8s-manifests
+gh pr create --base main --fill</code></pre></div></div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div>Run <code>gh pr view --web</code>: the pull request on GitHub, its <b>Files changed</b> tab and the commit.</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r27">Copy</button><pre id="code-r27"><code>gh pr merge --merge --delete-branch
+git switch main &amp;&amp; git pull --ff-only
+git log --oneline --graph -5</code></pre></div></div></li><li class="act act-say"><span class="tag tag-say">SAY</span><div>Every task has its own branch; it reaches main only through a pull request. Here feat/k8s-manifests is merged.</div></li></ol></article><article class="step" id="s-4-2">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-4-2" data-key="s-4-2" aria-label="Mark step 4.2 done">
+<span class="snum">4.2</span><h3>Namespace m2-project</h3></header>
+<div class="meta"><span class="branch">Tab 1</span></div>
+<ol class="acts"><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r28">Copy</button><pre id="code-r28"><code>kubectl apply -f k8s/00-namespace.yaml
+kubectl get namespaces
+kubectl config set-context --current --namespace=m2-project</code></pre></div></div></li><li class="act act-say"><span class="tag tag-say">SAY</span><div>A namespace groups and isolates the project's resources. I also make it the default for my next commands; I still write -n m2-project where it helps the viewer.</div></li></ol><details class="yml"><summary>Show the file <code>k8s/00-namespace.yaml</code></summary><div class="codewrap"><button class="copy" type="button" data-target="code-s-4-2">Copy</button><pre id="code-s-4-2"><code># Section 4: everything of this project lives in its own namespace.
+#   kubectl apply -f k8s/00-namespace.yaml
+#   kubectl get namespaces
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: m2-project
+  labels:
+    app.kubernetes.io/part-of: campus-events</code></pre></div></details></article><article class="step" id="s-4-3">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-4-3" data-key="s-4-3" aria-label="Mark step 4.3 done">
+<span class="snum">4.3</span><h3>Configuration: ConfigMap and Secret</h3></header>
+<div class="meta"><span class="branch">Tab 1</span></div>
+<ol class="acts"><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r30">Copy</button><pre id="code-r30"><code>kubectl apply -f k8s/01-configmap.yaml</code></pre></div></div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r31">Copy</button><pre id="code-r31"><code>kubectl create secret generic campus-events-secrets -n m2-project \
+  --from-literal=POSTGRES_PASSWORD=&quot;$(openssl rand -hex 24)&quot; \
+  --from-literal=JWT_SECRET=&quot;$(openssl rand -hex 32)&quot;
+kubectl get configmap,secret -n m2-project</code></pre></div></div></li><li class="act act-say"><span class="tag tag-say">SAY</span><div>The database and the backend need these before they start. Section 7 looks at them in detail.</div></li></ol><details class="yml"><summary>Show the file <code>k8s/01-configmap.yaml</code></summary><div class="codewrap"><button class="copy" type="button" data-target="code-s-4-3">Copy</button><pre id="code-s-4-3"><code># Section 7: non-secret configuration, kept OUT of the image.
+# Every key becomes an environment variable in the pods that load it
+# (envFrom in 04-backend.yaml; single keys with configMapKeyRef in 03-db.yaml and 05-frontend.yaml).
+#
+#   kubectl get configmap campus-events-config -n m2-project -o yaml
+#   kubectl describe configmap campus-events-config -n m2-project
+#
+# Pods read env vars only at start: after editing, run
+#   kubectl rollout restart deployment/backend -n m2-project
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: campus-events-config
+  namespace: m2-project
+  labels:
+    app.kubernetes.io/part-of: campus-events
+data:
+  # Shown on the About page (GET /api/info)
+  APP_ENV: minikube
+  APP_MESSAGE: Hello from a Kubernetes ConfigMap
+  # Backend -&gt; database: &quot;db&quot; is the database Service name (cluster DNS)
+  PGHOST: db
+  PGPORT: &quot;5432&quot; # ConfigMap values are always strings: quote numbers
+  PGDATABASE: campus_events
+  PGUSER: app
+  PORT: &quot;3000&quot;
+  # Frontend -&gt; backend: nginx proxies /api to the backend Service
+  BACKEND_URL: http://backend:3000</code></pre></div></details></article><article class="step" id="s-4-4">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-4-4" data-key="s-4-4" aria-label="Mark step 4.4 done">
+<span class="snum">4.4</span><h3>Database with persistent storage</h3></header>
+<div class="meta"><span class="branch">Tab 1</span><span class="chip chip-passed"><i></i>db 1/1</span></div>
+<ol class="acts"><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r33">Copy</button><pre id="code-r33"><code>kubectl apply -f k8s/03-db.yaml
+kubectl get pvc,pv -n m2-project
+kubectl rollout status deployment/db -n m2-project</code></pre></div></div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div>PVC <code>db-data</code> <b>Bound</b> to a volume created by the <code>standard</code> StorageClass (Minikube hostPath).</div></li><li class="act act-say"><span class="tag tag-say">SAY</span><div>Postgres keeps its data on the PersistentVolumeClaim, so it survives the pod being deleted or rescheduled.</div></li></ol><details class="yml"><summary>Show the file <code>k8s/03-db.yaml</code></summary><div class="codewrap"><button class="copy" type="button" data-target="code-s-4-4">Copy</button><pre id="code-s-4-4"><code># Section 4: the database. PostgreSQL with persistent storage.
+#
+#   PersistentVolumeClaim  &quot;I need 1 GiB of disk.&quot; The cluster&#x27;s default
+#                          StorageClass creates the volume (Minikube: hostPath,
+#                          K3s: local-path), so data survives pod restarts.
+#   Deployment             one Postgres pod. replicas: 1 and strategy Recreate:
+#                          two Postgres processes must never share a data dir.
+#   Service &quot;db&quot;           stable name + IP. The backend connects to db:5432.
+#
+#   kubectl get pvc,pv -n m2-project
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: db-data
+  namespace: m2-project
+  labels:
+    app.kubernetes.io/name: db
+    app.kubernetes.io/part-of: campus-events
+spec:
+  accessModes: [ReadWriteOnce] # mounted read-write by one node at a time
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: db
+  namespace: m2-project
+  labels:
+    app.kubernetes.io/name: db
+    app.kubernetes.io/part-of: campus-events
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate # stop the old pod before starting the new one (single volume)
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: db
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: db
+        app.kubernetes.io/part-of: campus-events
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:18-alpine
+          ports:
+            - name: postgres
+              containerPort: 5432
+          env:
+            - name: POSTGRES_USER
+              valueFrom:
+                configMapKeyRef: { name: campus-events-config, key: PGUSER }
+            - name: POSTGRES_DB
+              valueFrom:
+                configMapKeyRef: { name: campus-events-config, key: PGDATABASE }
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: campus-events-secrets, key: POSTGRES_PASSWORD }
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql # Postgres 18 keeps its data under here
+          readinessProbe: # receive traffic only once Postgres accepts connections
+            exec:
+              command: [&quot;sh&quot;, &quot;-c&quot;, &#x27;pg_isready -U &quot;$POSTGRES_USER&quot; -d &quot;$POSTGRES_DB&quot;&#x27;]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: [&quot;sh&quot;, &quot;-c&quot;, &#x27;pg_isready -U &quot;$POSTGRES_USER&quot; -d &quot;$POSTGRES_DB&quot;&#x27;]
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { memory: 512Mi }
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: db-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: db
+  namespace: m2-project
+  labels:
+    app.kubernetes.io/name: db
+    app.kubernetes.io/part-of: campus-events
+spec:
+  type: ClusterIP # internal only: never exposed outside the cluster
+  selector:
+    app.kubernetes.io/name: db
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres</code></pre></div></details></article><article class="step" id="s-4-5">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-4-5" data-key="s-4-5" aria-label="Mark step 4.5 done">
+<span class="snum">4.5</span><h3>Backend, and backend-to-database communication</h3></header>
+<div class="meta"><span class="branch">Tab 1</span><span class="chip chip-passed"><i></i>backend 3/3</span></div>
+<ol class="acts"><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r35">Copy</button><pre id="code-r35"><code>kubectl apply -f k8s/04-backend.yaml
+kubectl rollout status deployment/backend -n m2-project
+kubectl logs -n m2-project deployment/backend -c wait-for-db
+kubectl logs -n m2-project deployment/backend</code></pre></div></div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div>Init container log <code>db:5432 - accepting connections</code>, then <code>API listening on :3000</code>.</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r36">Copy</button><pre id="code-r36"><code>kubectl exec -n m2-project deploy/backend -- printenv PGHOST PGPORT PGDATABASE
+kubectl exec -n m2-project deploy/backend -- wget -qO- http://localhost:3000/api/health; echo</code></pre></div></div></li><li class="act act-say"><span class="tag tag-say">SAY</span><div>The backend finds the database through the Service name db. Kubernetes DNS resolves it to the database pod. The health check reports db: up.</div></li></ol><details class="yml"><summary>Show the file <code>k8s/04-backend.yaml</code></summary><div class="codewrap"><button class="copy" type="button" data-target="code-s-4-5">Copy</button><pre id="code-s-4-5"><code># Section 4: the REST API (Express). 3 replicas behind one Service.
+#
+# Configuration comes from outside the image (section 7):
+#   envFrom ConfigMap  -&gt; PGHOST, PGPORT, PGDATABASE, PGUSER, PORT, APP_ENV, ...
+#   env from Secret    -&gt; PGPASSWORD and JWT_SECRET
+# The pg library reads the PG* variables on its own: that IS the
+# backend-to-database communication (host &quot;db&quot; = the database Service).
+#
+#   kubectl get deploy,rs,pods -n m2-project -l app.kubernetes.io/name=backend
+#   kubectl exec -n m2-project deploy/backend -- printenv | grep -E &#x27;PG|APP_|JWT&#x27;
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: m2-project
+  labels:
+    app.kubernetes.io/name: backend
+    app.kubernetes.io/part-of: campus-events
+  annotations:
+    kubernetes.io/change-cause: &quot;initial deployment: backend 1.0.0&quot; # shown by `kubectl rollout history`
+spec:
+  replicas: 3
+  revisionHistoryLimit: 10 # old ReplicaSets kept for `kubectl rollout undo`
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1        # at most 1 extra pod during an update
+      maxUnavailable: 0  # never go below the desired count: zero downtime
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: backend
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: backend
+        app.kubernetes.io/part-of: campus-events
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000 # the &quot;node&quot; user of the image
+      # Runs to completion BEFORE the backend starts: waits until the database
+      # Service answers, so the API does not crash-loop on a cold start.
+      initContainers:
+        - name: wait-for-db
+          image: postgres:18-alpine # only for its pg_isready client
+          command: [&quot;sh&quot;, &quot;-c&quot;, &#x27;until pg_isready -h &quot;$PGHOST&quot; -p &quot;$PGPORT&quot;; do echo &quot;waiting for $PGHOST:$PGPORT&quot;; sleep 2; done&#x27;]
+          envFrom:
+            - configMapRef:
+                name: campus-events-config
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+      containers:
+        - name: backend
+          image: docker.io/<mark>REPLACE-WITH-DOCKERHUB-USER</mark>/campus-events-backend:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3000
+          envFrom:
+            - configMapRef:
+                name: campus-events-config # every key -&gt; an environment variable
+          env:
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef: { name: campus-events-secrets, key: POSTGRES_PASSWORD }
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef: { name: campus-events-secrets, key: JWT_SECRET }
+          lifecycle:
+            # On termination, keep serving for 5 s while Kubernetes removes the
+            # pod from the Service endpoints: no 502 during rolling updates.
+            preStop:
+              exec: { command: [&quot;sleep&quot;, &quot;5&quot;] }
+          readinessProbe: # in the Service only when it can reach the database
+            httpGet: { path: /api/health, port: http }
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe: # restarted only if the process itself hangs
+            httpGet: { path: /api/livez, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 256Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend # the DNS name nginx uses: http://backend:3000
+  namespace: m2-project
+  labels:
+    app.kubernetes.io/name: backend
+    app.kubernetes.io/part-of: campus-events
+spec:
+  type: ClusterIP # internal: only the frontend talks to it
+  selector:
+    app.kubernetes.io/name: backend
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http</code></pre></div></details></article><article class="step" id="s-4-6">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-4-6" data-key="s-4-6" aria-label="Mark step 4.6 done">
+<span class="snum">4.6</span><h3>Frontend, and frontend-to-backend communication</h3></header>
+<div class="meta"><span class="branch">Tab 1</span><span class="chip chip-passed"><i></i>frontend 3/3</span></div>
+<ol class="acts"><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r38">Copy</button><pre id="code-r38"><code>kubectl apply -f k8s/05-frontend.yaml
+kubectl rollout status deployment/frontend -n m2-project
+kubectl exec -n m2-project deploy/frontend -- grep proxy_pass /etc/nginx/conf.d/default.conf
+kubectl get endpointslices -n m2-project -l kubernetes.io/service-name=backend</code></pre></div></div></li><li class="act act-say"><span class="tag tag-say">SAY</span><div>nginx proxies /api to http://backend:3000, the backend Service. The Service load-balances over the three backend pod IPs listed in its endpoints.</div></li></ol><details class="yml"><summary>Show the file <code>k8s/05-frontend.yaml</code></summary><div class="codewrap"><button class="copy" type="button" data-target="code-s-4-6">Copy</button><pre id="code-s-4-6"><code># Section 4: the website (React build served by nginx). 3 replicas.
+#
+# Frontend-to-backend communication: nginx proxies /api/* to BACKEND_URL,
+# taken from the ConfigMap (http://backend:3000 = the backend Service). The
+# browser only ever talks to the frontend, so no CORS and no API URL baked
+# into the JavaScript.
+#
+# Service type NodePort: reachable on every node at port 30080. That is the
+# &quot;appropriate alternative&quot; to Ingress, and what `minikube service` opens.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: m2-project
+  labels:
+    app.kubernetes.io/name: frontend
+    app.kubernetes.io/part-of: campus-events
+  annotations:
+    kubernetes.io/change-cause: &quot;initial deployment: frontend 1.0.0&quot;
+spec:
+  replicas: 3
+  revisionHistoryLimit: 10
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: frontend
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: frontend
+        app.kubernetes.io/part-of: campus-events
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101 # nginx user of nginx-unprivileged
+      containers:
+        - name: frontend
+          image: docker.io/<mark>REPLACE-WITH-DOCKERHUB-USER</mark>/campus-events-frontend:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: BACKEND_URL # one key of the ConfigMap -&gt; one variable
+              valueFrom:
+                configMapKeyRef: { name: campus-events-config, key: BACKEND_URL }
+          lifecycle:
+            # On termination, keep serving for 5 s while Kubernetes removes the
+            # pod from the Service endpoints: no 502 during rolling updates.
+            preStop:
+              exec: { command: [&quot;sleep&quot;, &quot;5&quot;] }
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 20m, memory: 32Mi }
+            limits: { memory: 128Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: m2-project
+  labels:
+    app.kubernetes.io/name: frontend
+    app.kubernetes.io/part-of: campus-events
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: frontend
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      nodePort: 30080 # fixed so the URL is predictable (range 30000-32767)</code></pre></div></details></article><article class="step" id="s-4-7">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-4-7" data-key="s-4-7" aria-label="Mark step 4.7 done">
+<span class="snum">4.7</span><h3>Services and Ingress</h3></header>
+<div class="meta"><span class="branch">Tab 1 + Tab 2</span><span class="chip chip-passed"><i></i>app reachable</span></div>
+<ol class="acts"><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r40">Copy</button><pre id="code-r40"><code>kubectl apply -f k8s/06-ingress.yaml
+kubectl get svc,ingress -n m2-project</code></pre></div></div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div><code>db</code> and <code>backend</code> are ClusterIP (internal only); <code>frontend</code> is NodePort 30080; the Ingress has class <b>nginx</b>.</div></li><li class="act act-go"><span class="tag tag-go">GO</span><div><b>Tab 2</b>: <code>source ~/a3.env</code>, then:</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r41">Copy</button><pre id="code-r41"><code>minikube tunnel</code></pre></div></div></li><li class="act act-note"><span class="tag tag-note">NOTE</span><div>It asks for your Mac password (it binds ports 80/443) and must keep running. With the Docker driver on macOS the cluster is only reachable through this tunnel, at 127.0.0.1.</div></li><li class="act act-go"><span class="tag tag-go">GO</span><div>Back to Tab 1:</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r42">Copy</button><pre id="code-r42"><code>curl -s http://campus-events.127.0.0.1.nip.io/api/info; echo
+open http://campus-events.127.0.0.1.nip.io</code></pre></div></div></li><li class="act act-say"><span class="tag tag-say">SAY</span><div>nip.io is a public DNS service: campus-events.127.0.0.1.nip.io resolves to 127.0.0.1, so I get a real hostname for the Ingress rule without editing /etc/hosts.</div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div>Alternative exposure, the minikube way: <code>minikube service frontend -n m2-project --url</code> (opens the NodePort through its own tunnel; Ctrl+C to stop).</div></li></ol><details class="yml"><summary>Show the file <code>k8s/06-ingress.yaml</code></summary><div class="codewrap"><button class="copy" type="button" data-target="code-s-4-7">Copy</button><pre id="code-s-4-7"><code># Section 4: expose the website through the cluster&#x27;s Ingress controller.
+#   Minikube: `minikube addons enable ingress` installs ingress-nginx.
+#   K3s:      Traefik is installed out of the box.
+# Both mark their IngressClass as the cluster default, so no
+# ingressClassName is needed and this one file works on both clusters.
+#
+# Only the frontend is exposed: /api goes through nginx in the frontend pods.
+#
+#   kubectl get ingress -n m2-project
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: campus-events
+  namespace: m2-project
+  labels:
+    app.kubernetes.io/part-of: campus-events
+spec:
+  rules:
+    - host: campus-events.127.0.0.1.nip.io # Minikube: resolves to 127.0.0.1 (minikube tunnel)
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  name: http
+    - http: # no host: any other name or a bare IP (e.g. the EC2 public IP on K3s)
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  name: http</code></pre></div></details></article><article class="step" id="s-4-8">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-4-8" data-key="s-4-8" aria-label="Mark step 4.8 done">
+<span class="snum">4.8</span><h3>Verify the complete application</h3></header>
+<div class="meta"><span class="branch">browser + Tab 1</span><span class="chip chip-passed"><i></i>data persists</span></div>
+<ol class="acts"><li class="act act-show"><span class="tag tag-show">SHOW</span><div>Register a user, sign in, create an event, RSVP. About page: environment <b>minikube</b>, message from the ConfigMap, the pod name.</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r44">Copy</button><pre id="code-r44"><code>kubectl get all,pvc,ingress -n m2-project
+kubectl delete pod -n m2-project -l app.kubernetes.io/name=db
+kubectl rollout status deployment/db -n m2-project
+curl -s http://campus-events.127.0.0.1.nip.io/api/stats; echo</code></pre></div></div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div>After the database pod was replaced, users and RSVPs are still there: persistent storage works.</div></li><li class="act act-say"><span class="tag tag-say">SAY</span><div>Browser to Ingress to frontend to backend to database: every tier runs in Kubernetes.</div></li></ol></article></section><section class="sec" id="section-5-scaling"><h2>Section 5 - Scaling</h2><article class="step" id="s-5-1">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-5-1" data-key="s-5-1" aria-label="Mark step 5.1 done">
+<span class="snum">5.1</span><h3>From three replicas to five</h3></header>
+<div class="meta"><span class="branch">Tab 1 + Tab 2</span><span class="chip chip-passed"><i></i>5/5</span></div>
+<ol class="acts"><li class="act act-go"><span class="tag tag-go">GO</span><div>Tab 2 is busy with the tunnel: open a <b>watch tab</b> (Cmd+T) and run:</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r45">Copy</button><pre id="code-r45"><code>source ~/a3.env; kubectl get pods -n m2-project -l app.kubernetes.io/name=backend -w</code></pre></div></div></li><li class="act act-go"><span class="tag tag-go">GO</span><div>Tab 1:</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r46">Copy</button><pre id="code-r46"><code>kubectl get deployment backend -n m2-project
+kubectl scale deployment/backend --replicas=5 -n m2-project
+kubectl rollout status deployment/backend -n m2-project
+kubectl get deployment backend -n m2-project
+kubectl get pods -n m2-project -l app.kubernetes.io/name=backend -o wide</code></pre></div></div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div>READY goes from 3/3 to <b>5/5</b>; the watch tab shows two new pods appearing.</div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div>Browser: About page, refresh a few times: <i>Served by pod</i> changes. The Service spreads requests over all replicas.</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r47">Copy</button><pre id="code-r47"><code>for i in 1 2 3 4 5 6 7 8; do curl -s http://campus-events.127.0.0.1.nip.io/api/info | grep -o &#x27;&quot;pod&quot;:&quot;[^&quot;]*&quot;&#x27;; done</code></pre></div></div></li></ol></article><article class="step" id="s-5-2">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-5-2" data-key="s-5-2" aria-label="Mark step 5.2 done">
+<span class="snum">5.2</span><h3>Down to two</h3></header>
+<div class="meta"><span class="branch">Tab 1</span><span class="chip chip-passed"><i></i>2/2</span></div>
+<ol class="acts"><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r48">Copy</button><pre id="code-r48"><code>kubectl scale deployment/backend --replicas=2 -n m2-project
+kubectl get pods -n m2-project -l app.kubernetes.io/name=backend</code></pre></div></div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div>Three pods <i>Terminating</i>, then 2/2.</div></li><li class="act act-note"><span class="tag tag-note">NOTE</span><div>The minikube way: <code>minikube kubectl -- scale deployment/backend --replicas=2 -n m2-project</code> does the same.</div></li><li class="act act-say"><span class="tag tag-say">SAY</span><div>kubectl scale changes the desired count. The Deployment's ReplicaSet creates or removes pods until the actual count matches.</div></li></ol></article></section><section class="sec" id="section-6-self-healing"><h2>Section 6 - Self-healing</h2><article class="step" id="s-6-1">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-6-1" data-key="s-6-1" aria-label="Mark step 6.1 done">
+<span class="snum">6.1</span><h3>Delete a pod and watch it come back</h3></header>
+<div class="meta"><span class="branch">Tab 1 + watch tab</span><span class="chip chip-passed"><i></i>replacement pod</span></div>
+<ol class="acts"><li class="act act-go"><span class="tag tag-go">GO</span><div>Watch tab: Ctrl+C, then watch the frontend pods:</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r49">Copy</button><pre id="code-r49"><code>kubectl get pods -n m2-project -l app.kubernetes.io/name=frontend -w</code></pre></div></div></li><li class="act act-go"><span class="tag tag-go">GO</span><div>Tab 1:</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r50">Copy</button><pre id="code-r50"><code>kubectl get pods -n m2-project -l app.kubernetes.io/name=frontend
+POD=$(kubectl get pods -n m2-project -l app.kubernetes.io/name=frontend -o jsonpath=&#x27;{.items[0].metadata.name}&#x27;)
+kubectl delete pod &quot;$POD&quot; -n m2-project
+kubectl get pods -n m2-project -l app.kubernetes.io/name=frontend</code></pre></div></div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div>One pod <i>Terminating</i>, a new one (new name, AGE a few seconds) <i>Running</i>: still 3 replicas.</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r51">Copy</button><pre id="code-r51"><code>kubectl describe replicaset -n m2-project -l app.kubernetes.io/name=frontend | tail -5</code></pre></div></div></li><li class="act act-say"><span class="tag tag-say">SAY</span><div>The ReplicaSet saw two pods where three are desired and created a replacement right away. That is self-healing: Kubernetes keeps the declared state.</div></li><li class="act act-note"><span class="tag tag-note">NOTE</span><div>The website stayed up throughout: the other two replicas served the traffic.</div></li></ol></article></section><section class="sec" id="section-7-configmaps-and-secrets"><h2>Section 7 - ConfigMaps and Secrets</h2><article class="step" id="s-7-1">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-7-1" data-key="s-7-1" aria-label="Mark step 7.1 done">
+<span class="snum">7.1</span><h3>Create them (and how)</h3></header>
+<div class="meta"><span class="branch">Tab 1</span></div>
+<ol class="acts"><li class="act act-show"><span class="tag tag-show">SHOW</span><div>The ConfigMap was created from a file (<code>k8s/01-configmap.yaml</code>, declarative); the Secret from the command line (imperative) in step 4.3, so no secret is ever written to a file or committed.</div></li><li class="act act-say"><span class="tag tag-say">SAY</span><div>A ConfigMap holds non-secret settings, a Secret holds passwords and keys. Both keep configuration out of the image, so the same image runs in every environment.</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r52">Copy</button><pre id="code-r52"><code>kubectl create configmap demo-config -n m2-project --from-literal=GREETING=hello --dry-run=client -o yaml</code></pre></div></div></li><li class="act act-note"><span class="tag tag-note">NOTE</span><div>Optional: <code>--dry-run=client -o yaml</code> prints the YAML that the imperative command would create, without creating it. This is a quick way to write manifests.</div></li></ol><details class="yml"><summary>Show the file <code>k8s/02-secret.yaml.example</code></summary><div class="codewrap"><button class="copy" type="button" data-target="code-s-7-1">Copy</button><pre id="code-s-7-1"><code># Section 7: secret values. This file is only an EXAMPLE with placeholders.
+# Its name does not end in .yaml on purpose: `kubectl apply -f k8s/` only reads
+# .yaml/.yml/.json files, so it can never overwrite the real Secret.
+# Never commit real values: k8s/02-secret.yaml is in .gitignore.
+#
+# Recommended: create the Secret from the command line instead of a file,
+# with fresh random values:
+#
+#   kubectl create secret generic campus-events-secrets -n m2-project \
+#     --from-literal=POSTGRES_PASSWORD=&quot;$(openssl rand -hex 24)&quot; \
+#     --from-literal=JWT_SECRET=&quot;$(openssl rand -hex 32)&quot;
+#
+# Or copy this file to 02-secret.yaml, replace the values, then
+#   kubectl apply -f k8s/02-secret.yaml
+#
+# Inspect (values are base64-ENCODED, not encrypted; anyone allowed to read
+# Secrets in the namespace can decode them):
+#   kubectl get secret campus-events-secrets -n m2-project -o yaml
+#   kubectl get secret campus-events-secrets -n m2-project \
+#     -o jsonpath=&#x27;{.data.JWT_SECRET}&#x27; | base64 -d; echo
+apiVersion: v1
+kind: Secret
+metadata:
+  name: campus-events-secrets
+  namespace: m2-project
+  labels:
+    app.kubernetes.io/part-of: campus-events
+type: Opaque
+stringData: # plain text here; Kubernetes stores it base64-encoded under .data
+  POSTGRES_PASSWORD: <mark>REPLACE-WITH-A-LONG-RANDOM-STRING</mark>
+  JWT_SECRET: <mark>REPLACE-WITH-AT-LEAST-</mark>32-RANDOM-CHARACTERS</code></pre></div></details></article><article class="step" id="s-7-2">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-7-2" data-key="s-7-2" aria-label="Mark step 7.2 done">
+<span class="snum">7.2</span><h3>Inspect them</h3></header>
+<div class="meta"><span class="branch">Tab 1</span></div>
+<ol class="acts"><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r54">Copy</button><pre id="code-r54"><code>kubectl get configmap campus-events-config -n m2-project -o yaml
+kubectl describe secret campus-events-secrets -n m2-project
+kubectl get secret campus-events-secrets -n m2-project -o yaml</code></pre></div></div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div>describe shows only the byte sizes of the Secret's values; <code>-o yaml</code> shows them base64-encoded.</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r55">Copy</button><pre id="code-r55"><code>kubectl get secret campus-events-secrets -n m2-project -o jsonpath=&#x27;{.data.JWT_SECRET}&#x27; | base64 -d | cut -c1-8; echo &quot;...&quot;</code></pre></div></div></li><li class="act act-say"><span class="tag tag-say">SAY</span><div>Base64 is an encoding, not encryption: anyone allowed to read Secrets can decode them. Access to Secrets is what RBAC has to protect.</div></li></ol></article><article class="step" id="s-7-3">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-7-3" data-key="s-7-3" aria-label="Mark step 7.3 done">
+<span class="snum">7.3</span><h3>Used as environment variables</h3></header>
+<div class="meta"><span class="branch">Tab 1</span></div>
+<ol class="acts"><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r56">Copy</button><pre id="code-r56"><code>kubectl exec -n m2-project deploy/backend -- printenv APP_ENV APP_MESSAGE PGHOST PGUSER
+kubectl exec -n m2-project deploy/backend -- sh -c &#x27;echo &quot;PGPASSWORD is ${#PGPASSWORD} chars, JWT_SECRET is ${#JWT_SECRET} chars&quot;&#x27; </code></pre></div></div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div>In <code>k8s/04-backend.yaml</code>: <code>envFrom: configMapRef</code> (every key) and <code>env: valueFrom: secretKeyRef</code> (one key each). In <code>05-frontend.yaml</code>: <code>configMapKeyRef</code> for one key.</div></li><li class="act act-say"><span class="tag tag-say">SAY</span><div>The ConfigMap provides APP_ENV, APP_MESSAGE and the database host; the Secret provides the password and the JWT key. I only print the secret lengths, never the values.</div></li></ol></article><article class="step" id="s-7-4">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-7-4" data-key="s-7-4" aria-label="Mark step 7.4 done">
+<span class="snum">7.4</span><h3>Change the ConfigMap, see it in the app</h3></header>
+<div class="meta"><span class="branch">Tab 1</span><span class="chip chip-passed"><i></i>new message</span></div>
+<ol class="acts"><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r57">Copy</button><pre id="code-r57"><code>kubectl patch configmap campus-events-config -n m2-project --type merge \
+  -p &#x27;{&quot;data&quot;:{&quot;APP_MESSAGE&quot;:&quot;Updated ConfigMap, no new image needed&quot;}}&#x27;
+kubectl rollout restart deployment/backend -n m2-project
+kubectl rollout status deployment/backend -n m2-project
+curl -s http://campus-events.127.0.0.1.nip.io/api/info; echo</code></pre></div></div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div>About page shows the new message.</div></li><li class="act act-note"><span class="tag tag-note">NOTE</span><div>Environment variables are read when a container starts, so after changing a ConfigMap the pods are restarted. The Helm chart does this automatically with a checksum annotation.</div></li></ol></article></section><section class="sec" id="section-8-rolling-updates-and-rollbacks"><h2>Section 8 - Rolling updates and rollbacks</h2><article class="step" id="s-8-1">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-8-1" data-key="s-8-1" aria-label="Mark step 8.1 done">
+<span class="snum">8.1</span><h3>Update the backend to 1.1.0 and monitor it</h3></header>
+<div class="meta"><span class="branch">Tab 1 + watch tab</span><span class="chip chip-passed"><i></i>1.1.0 live</span></div>
+<ol class="acts"><li class="act act-go"><span class="tag tag-go">GO</span><div>Watch tab: Ctrl+C, then:</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r58">Copy</button><pre id="code-r58"><code>kubectl get pods -n m2-project -l app.kubernetes.io/name=backend -w</code></pre></div></div></li><li class="act act-go"><span class="tag tag-go">GO</span><div>Tab 1:</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r59">Copy</button><pre id="code-r59"><code>kubectl set image deployment/backend backend=docker.io/$DH/campus-events-backend:1.1.0 -n m2-project
+kubectl annotate deployment/backend -n m2-project kubernetes.io/change-cause=&quot;backend 1.1.0&quot; --overwrite
+kubectl rollout status deployment/backend -n m2-project</code></pre></div></div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div>The watch tab: one new pod starts, becomes Ready, then one old pod terminates, and so on. <code>maxSurge: 1, maxUnavailable: 0</code> means there is never less capacity than desired.</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r60">Copy</button><pre id="code-r60"><code>kubectl set image deployment/frontend frontend=docker.io/$DH/campus-events-frontend:1.1.0 -n m2-project
+kubectl annotate deployment/frontend -n m2-project kubernetes.io/change-cause=&quot;frontend 1.1.0&quot; --overwrite
+kubectl rollout status deployment/frontend -n m2-project
+curl -s http://campus-events.127.0.0.1.nip.io/api/info; echo</code></pre></div></div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div>Browser, About page and footer: <b>1.1.0</b>. The app stayed up during the update (tested: 300 of 300 requests answered).</div></li><li class="act act-note"><span class="tag tag-note">NOTE</span><div>Earlier scaling: the backend has 2 replicas now. That's fine; <code>kubectl scale ... --replicas=3</code> first if you prefer.</div></li></ol></article><article class="step" id="s-8-2">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-8-2" data-key="s-8-2" aria-label="Mark step 8.2 done">
+<span class="snum">8.2</span><h3>Deployment history</h3></header>
+<div class="meta"><span class="branch">Tab 1</span></div>
+<ol class="acts"><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r61">Copy</button><pre id="code-r61"><code>kubectl rollout history deployment/backend -n m2-project
+kubectl rollout history deployment/backend -n m2-project --revision=2
+kubectl get replicasets -n m2-project -l app.kubernetes.io/name=backend</code></pre></div></div></li><li class="act act-say"><span class="tag tag-say">SAY</span><div>Each revision is a ReplicaSet. The old one is kept, scaled to zero, which is what makes a rollback instant. CHANGE-CAUSE comes from the annotation.</div></li></ol></article><article class="step" id="s-8-3">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-8-3" data-key="s-8-3" aria-label="Mark step 8.3 done">
+<span class="snum">8.3</span><h3>A broken release, then a rollback</h3></header>
+<div class="meta"><span class="branch">Tab 1</span><span class="chip chip-failed"><i></i>stuck, then rolled back</span></div>
+<ol class="acts"><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r62">Copy</button><pre id="code-r62"><code>kubectl set image deployment/backend backend=docker.io/$DH/campus-events-backend:9.9.9 -n m2-project
+kubectl annotate deployment/backend -n m2-project kubernetes.io/change-cause=&quot;backend 9.9.9 (does not exist)&quot; --overwrite
+kubectl rollout status deployment/backend -n m2-project --timeout=30s
+kubectl get pods -n m2-project -l app.kubernetes.io/name=backend</code></pre></div></div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div>One new pod in <b>ErrImagePull / ImagePullBackOff</b>, the old pods still Running; the site still answers (<code>curl .../api/info</code>).</div></li><li class="act act-say"><span class="tag tag-say">SAY</span><div>Because maxUnavailable is zero, a bad version never takes the old pods down. Now I roll back.</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r63">Copy</button><pre id="code-r63"><code>kubectl rollout undo deployment/backend -n m2-project
+kubectl rollout status deployment/backend -n m2-project
+kubectl rollout history deployment/backend -n m2-project</code></pre></div></div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r64">Copy</button><pre id="code-r64"><code>kubectl rollout undo deployment/backend -n m2-project --to-revision=1
+kubectl rollout status deployment/backend -n m2-project
+curl -s http://campus-events.127.0.0.1.nip.io/api/info; echo</code></pre></div></div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div>First <code>undo</code> returns to the previous revision (1.1.0); <code>--to-revision=1</code> goes back to <b>1.0.0</b>. The history renumbers: a rollback creates a new revision.</div></li><li class="act act-note"><span class="tag tag-note">NOTE</span><div>kubectl warns that the rollback doesn't update the <code>last-applied-configuration</code> annotation. That's expected: the file in Git still says 1.0.0.</div></li></ol></article><article class="step" id="s-8-4">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-8-4" data-key="s-8-4" aria-label="Mark step 8.4 done">
+<span class="snum">8.4</span><h3>Pause Minikube</h3></header>
+<div class="meta"><span class="branch">Tab 1 + Tab 2</span></div>
+<ol class="acts"><li class="act act-go"><span class="tag tag-go">GO</span><div>Tab 2: Ctrl+C on <code>minikube tunnel</code>. Watch tab: Ctrl+C.</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r65">Copy</button><pre id="code-r65"><code>kubectl config set-context --current --namespace=default
+minikube stop</code></pre></div></div></li><li class="act act-note"><span class="tag tag-note">NOTE</span><div>Sections 9-11 run on EC2. <code>minikube start</code> later brings everything back (the data too).</div></li></ol></article></section><section class="sec" id="section-9-k3s-on-an-aws-ec2-instance-ins"><h2>Section 9 - K3s on an AWS EC2 instance (instead of VirtualBox)</h2><p>K3s is a lightweight, certified Kubernetes distribution: one binary, with Traefik (Ingress), CoreDNS, a local-path storage provisioner and ServiceLB included. It runs on an Ubuntu EC2 instance here, as agreed in place of the VirtualBox VM.</p><article class="step" id="s-9-1">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-9-1" data-key="s-9-1" aria-label="Mark step 9.1 done">
+<span class="snum">9.1</span><h3>Launch the instance</h3></header>
+<div class="meta"><span class="branch">AWS console</span></div>
+<ol class="acts"><li class="act act-go"><span class="tag tag-go">GO</span><div><a href="https://eu-north-1.console.aws.amazon.com/ec2/home?region=eu-north-1#LaunchInstances:" target="_blank" rel="noopener"><code>https://eu-north-1.console.aws.amazon.com/ec2/home?region=eu-north-1#LaunchInstances:</code></a> (region <b>eu-north-1</b>).</div></li><li class="act act-type"><span class="tag tag-type">TYPE</span><div>Name <code>campus-events-k3s</code>. AMI <b>Ubuntu Server 24.04 LTS</b>, 64-bit (x86). Instance type <b>t3.medium</b> (2 vCPU, 4 GiB).</div></li><li class="act act-click"><span class="tag tag-click">CLICK</span><div>Key pair -> <b>Create new key pair</b>: name <code>campus-events-k3s</code>, type <b>ED25519</b>, format <b>.pem</b> -> Create (it downloads).</div></li><li class="act act-click"><span class="tag tag-click">CLICK</span><div>Network settings -> Edit -> Create security group <code>campus-events-k3s-sg</code>. Auto-assign public IP: <b>Enable</b>. Inbound rules:</div></li><li class="act act-type"><span class="tag tag-type">TYPE</span><div>SSH, TCP 22, source <b>My IP</b> &nbsp;|&nbsp; HTTP, TCP 80, source <b>Anywhere</b> (0.0.0.0/0) &nbsp;|&nbsp; Custom TCP <b>6443</b>, source <b>My IP</b> (the Kubernetes API, for kubectl on your Mac).</div></li><li class="act act-type"><span class="tag tag-type">TYPE</span><div>Storage: <b>20 GiB gp3</b>. -> <b>Launch instance</b>.</div></li><li class="act act-note"><span class="tag tag-note">NOTE</span><div>t3.medium is not free tier: about 0.045 USD per hour. Stop it when you're not recording, and terminate it after grading (section 17). Stopping and starting changes the public IP.</div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div>Instance <b>Running</b>, its <b>Public IPv4 address</b>.</div></li></ol></article><article class="step" id="s-9-2">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-9-2" data-key="s-9-2" aria-label="Mark step 9.2 done">
+<span class="snum">9.2</span><h3>Save the IP and the key</h3></header>
+<div class="meta"><span class="branch">Tab 1</span></div>
+<ol class="acts"><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r66">Copy</button><pre id="code-r66"><code>mv ~/Downloads/campus-events-k3s.pem &quot;$KEY&quot; &amp;&amp; chmod 400 &quot;$KEY&quot;
+echo &#x27;export EC2_IP=<mark>REPLACE-WITH-EC</mark>2-PUBLIC-IP&#x27; &gt;&gt; ~/a3.env
+open -e ~/a3.env</code></pre></div></div></li><li class="act act-type"><span class="tag tag-type">TYPE</span><div>Put the real IP in place of <code>REPLACE-WITH-EC2-PUBLIC-IP</code>, save, close.</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r67">Copy</button><pre id="code-r67"><code>source ~/a3.env
+ssh -i &quot;$KEY&quot; ubuntu@&quot;$EC2_IP&quot;</code></pre></div></div></li><li class="act act-click"><span class="tag tag-click">CLICK</span><div>Type <code>yes</code> to trust the host key. You are now on the EC2 instance (prompt <code>ubuntu@ip-...</code>).</div></li></ol></article><article class="step" id="s-9-3">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-9-3" data-key="s-9-3" aria-label="Mark step 9.3 done">
+<span class="snum">9.3</span><h3>Install K3s</h3></header>
+<div class="meta"><span class="branch">EC2 (ssh)</span><span class="chip chip-passed"><i></i>node Ready</span></div>
+<ol class="acts"><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r68">Copy</button><pre id="code-r68"><code>PUBLIC_IP=$(curl -s https://checkip.amazonaws.com); echo &quot;$PUBLIC_IP&quot;
+curl -sfL https://get.k3s.io | sh -s - --tls-san &quot;$PUBLIC_IP&quot;
+sudo k3s kubectl get nodes</code></pre></div></div></li><li class="act act-note"><span class="tag tag-note">NOTE</span><div><code>--tls-san</code> adds the public IP to the API server's TLS certificate, so kubectl on your Mac can connect by that IP.</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r69">Copy</button><pre id="code-r69"><code>mkdir -p ~/.kube
+sudo cp /etc/rancher/k3s/k3s.yaml ~/.kube/config
+sudo chown &quot;$USER&quot;: ~/.kube/config &amp;&amp; chmod 600 ~/.kube/config
+echo &#x27;export KUBECONFIG=$HOME/.kube/config&#x27; &gt;&gt; ~/.bashrc &amp;&amp; export KUBECONFIG=$HOME/.kube/config
+kubectl get nodes -o wide
+kubectl version
+kubectl get pods -A</code></pre></div></div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div>One node <b>Ready</b>, version <code>v1.3x.x+k3s1</code>; system pods: coredns, traefik, local-path-provisioner, metrics-server, svclb-traefik.</div></li><li class="act act-say"><span class="tag tag-say">SAY</span><div>This is kubectl on the server itself, using the kubeconfig K3s wrote. Next, kubectl on my Mac.</div></li></ol></article><article class="step" id="s-9-4">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-9-4" data-key="s-9-4" aria-label="Mark step 9.4 done">
+<span class="snum">9.4</span><h3>Configure kubectl on the Mac for K3s</h3></header>
+<div class="meta"><span class="branch">Tab 3 (new)</span><span class="chip chip-passed"><i></i>EC2 node from the Mac</span></div>
+<ol class="acts"><li class="act act-go"><span class="tag tag-go">GO</span><div>Leave the ssh session open in its tab. Open <b>Tab 3</b> (Cmd+T):</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r70">Copy</button><pre id="code-r70"><code>source ~/a3.env
+ssh -i &quot;$KEY&quot; ubuntu@&quot;$EC2_IP&quot; &#x27;cat ~/.kube/config&#x27; &gt; ~/.kube/k3s-ec2.yaml
+sed -i &#x27;&#x27; &quot;s/127.0.0.1/$EC2_IP/&quot; ~/.kube/k3s-ec2.yaml &amp;&amp; chmod 600 ~/.kube/k3s-ec2.yaml
+export KUBECONFIG=~/.kube/k3s-ec2.yaml
+kubectl get nodes -o wide
+kubectl cluster-info</code></pre></div></div></li><li class="act act-note"><span class="tag tag-note">NOTE</span><div>In Tab 3, <code>KUBECONFIG</code> points to K3s; Tab 1 still points to Minikube. Check with <code>kubectl get nodes</code> whenever you're unsure which cluster a tab uses.</div></li><li class="act act-say"><span class="tag tag-say">SAY</span><div>Same kubectl, different cluster: the kubeconfig file decides which API server it talks to.</div></li></ol></article><article class="step" id="s-9-5">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-9-5" data-key="s-9-5" aria-label="Mark step 9.5 done">
+<span class="snum">9.5</span><h3>Deploy the same manifests on K3s</h3></header>
+<div class="meta"><span class="branch">Tab 3</span><span class="chip chip-passed"><i></i>all Ready</span></div>
+<ol class="acts"><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r71">Copy</button><pre id="code-r71"><code>cd &quot;$REPO&quot;
+kubectl apply -f k8s/00-namespace.yaml
+kubectl create secret generic campus-events-secrets -n m2-project \
+  --from-literal=POSTGRES_PASSWORD=&quot;$(openssl rand -hex 24)&quot; \
+  --from-literal=JWT_SECRET=&quot;$(openssl rand -hex 32)&quot;
+kubectl apply -f k8s/
+kubectl patch configmap campus-events-config -n m2-project --type merge \
+  -p &#x27;{&quot;data&quot;:{&quot;APP_ENV&quot;:&quot;k3s-ec2&quot;,&quot;APP_MESSAGE&quot;:&quot;Hello from K3s on AWS EC2&quot;}}&#x27;
+kubectl rollout restart deployment/backend -n m2-project
+kubectl rollout status deployment/backend -n m2-project</code></pre></div></div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r72">Copy</button><pre id="code-r72"><code>kubectl get namespace m2-project &amp;&amp; kubectl get deploy,svc,cm,secret,pvc,ingress -n m2-project</code></pre></div></div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div>All 7 resource types the PDF lists: Namespace, Deployments, Services, ConfigMaps, Secrets, PersistentVolumeClaims (StorageClass <b>local-path</b>), Ingress (class <b>traefik</b>).</div></li><li class="act act-say"><span class="tag tag-say">SAY</span><div>The very same YAML files run unchanged on Minikube and on K3s. Only the cluster changed.</div></li></ol></article><article class="step" id="s-9-6">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-9-6" data-key="s-9-6" aria-label="Mark step 9.6 done">
+<span class="snum">9.6</span><h3>Test from the host machine</h3></header>
+<div class="meta"><span class="branch">Tab 3 + browser</span><span class="chip chip-passed"><i></i>app on EC2</span></div>
+<ol class="acts"><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r73">Copy</button><pre id="code-r73"><code>curl -s http://$EC2_IP/api/health; echo
+curl -s http://$EC2_IP/api/info; echo
+open &quot;http://$EC2_IP&quot;</code></pre></div></div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div>Browser on the Mac: the app from the EC2 public IP, About page environment <b>k3s-ec2</b>. Register, create an event.</div></li><li class="act act-say"><span class="tag tag-say">SAY</span><div>Traefik listens on port 80 of the instance and routes to the frontend Service by the Ingress rule.</div></li></ol></article></section><section class="sec" id="section-10-helm-chart"><h2>Section 10 - Helm chart</h2><article class="step" id="s-10-1">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-10-1" data-key="s-10-1" aria-label="Mark step 10.1 done">
+<span class="snum">10.1</span><h3>Install Helm, branch feat/helm-chart</h3></header>
+<div class="meta"><span class="branch">Tab 3</span></div>
+<ol class="acts"><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r74">Copy</button><pre id="code-r74"><code>brew install helm
+helm version
+git switch -c feat/helm-chart
+cp -R &quot;$SOL/myapp&quot; .
+find myapp -type f | sort</code></pre></div></div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div>The structure the PDF asks for: <code>Chart.yaml</code>, <code>values.yaml</code>, <code>charts/</code>, <code>templates/</code> with deployment, service, ingress, configmap, secret and NOTES.txt. Plus <code>pvc.yaml</code> (database storage) and <code>_helpers.tpl</code> (names and labels).</div></li></ol></article><article class="step" id="s-10-2">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-10-2" data-key="s-10-2" aria-label="Mark step 10.2 done">
+<span class="snum">10.2</span><h3>Customize values.yaml</h3></header>
+<div class="meta"><span class="branch">Tab 3</span></div>
+<ol class="acts"><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r75">Copy</button><pre id="code-r75"><code>sed -i &#x27;&#x27; &quot;s/<mark>REPLACE-WITH-DOCKERHUB-USER</mark>/$DH/g&quot; myapp/values.yaml
+sed -i &#x27;&#x27; &quot;s/host: campus-events.127.0.0.1.nip.io/host: $EC2_IP.nip.io/&quot; myapp/values.yaml
+sed -i &#x27;&#x27; &quot;s/APP_ENV: helm/APP_ENV: k3s-helm/&quot; myapp/values.yaml
+git diff --no-index &quot;$SOL/myapp/values.yaml&quot; myapp/values.yaml</code></pre></div></div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div>values.yaml, top to bottom: frontend and backend <b>image and tag</b>, <b>replicaCount</b>, <b>service type and port</b>, extra <b>env</b>, database storage, <b>ingress host</b>, <b>config</b> (application configuration -> ConfigMap), secrets (generated).</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r76">Copy</button><pre id="code-r76"><code>helm lint ./myapp
+helm template campus-events ./myapp -n m2-project | less</code></pre></div></div></li><li class="act act-say"><span class="tag tag-say">SAY</span><div>helm template renders the YAML locally without touching the cluster: the same kinds of objects as my handwritten manifests, now parameterized.</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r77">Copy</button><pre id="code-r77"><code>git add -A &amp;&amp; git commit -m &quot;feat(helm): add the myapp helm chart&quot;
+git push -u origin feat/helm-chart
+gh pr create --base main --fill</code></pre></div></div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div>Run <code>gh pr view --web</code>: the pull request on GitHub, its <b>Files changed</b> tab and the commit.</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r78">Copy</button><pre id="code-r78"><code>gh pr merge --merge --delete-branch
+git switch main &amp;&amp; git pull --ff-only
+git log --oneline --graph -5</code></pre></div></div></li><li class="act act-say"><span class="tag tag-say">SAY</span><div>Every task has its own branch; it reaches main only through a pull request. Here feat/helm-chart is merged.</div></li></ol><details class="yml"><summary>Show the file <code>myapp/values.yaml</code></summary><div class="codewrap"><button class="copy" type="button" data-target="code-s-10-2">Copy</button><pre id="code-s-10-2"><code># Section 10: every setting you are expected to customise lives here.
+# Override any of them at install time without editing this file:
+#   helm upgrade --install campus-events ./myapp -n m2-project --create-namespace \
+#     --set backend.image.tag=1.1.0 --set ingress.host=1.2.3.4.nip.io
+# or with a second file: -f my-values.yaml
+
+# Resource names start with this (default: the release name, e.g. &quot;campus-events&quot;).
+fullnameOverride: &quot;&quot;
+
+# --- Frontend image, replicas, Service -------------------------------------
+frontend:
+  image:
+    repository: docker.io/<mark>REPLACE-WITH-DOCKERHUB-USER</mark>/campus-events-frontend
+    tag: &quot;1.0.0&quot;
+    pullPolicy: IfNotPresent
+  replicaCount: 3
+  service:
+    type: ClusterIP # ClusterIP behind the Ingress; NodePort or LoadBalancer also work
+    port: 8080
+    nodePort: null # only used with type NodePort, e.g. 30080
+  # Extra environment variables (name: value), added to the container as is.
+  env: {}
+  resources:
+    requests: { cpu: 20m, memory: 32Mi }
+    limits: { memory: 128Mi }
+
+# --- Backend image, replicas, Service --------------------------------------
+backend:
+  image:
+    repository: docker.io/<mark>REPLACE-WITH-DOCKERHUB-USER</mark>/campus-events-backend
+    tag: &quot;1.0.0&quot;
+    pullPolicy: IfNotPresent
+  replicaCount: 3
+  service:
+    type: ClusterIP # internal only
+    port: 3000
+  env:
+    NODE_OPTIONS: --max-old-space-size=192 # heap below the 256Mi memory limit
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { memory: 256Mi }
+
+# --- Database (PostgreSQL + PersistentVolumeClaim) -------------------------
+database:
+  image:
+    repository: postgres
+    tag: 18-alpine
+  name: campus_events
+  user: app
+  service:
+    port: 5432
+  storage:
+    size: 1Gi
+    storageClassName: &quot;&quot; # empty = the cluster default (K3s: local-path, Minikube: standard)
+  resources:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits: { memory: 512Mi }
+
+# --- Ingress ----------------------------------------------------------------
+ingress:
+  enabled: true
+  className: &quot;&quot; # empty = the cluster&#x27;s default IngressClass (K3s: traefik, Minikube: nginx)
+  # A name that resolves to the node. nip.io maps &lt;ip&gt;.nip.io to &lt;ip&gt;, no DNS setup needed.
+  host: campus-events.127.0.0.1.nip.io
+  annotations: {}
+
+# --- Application configuration -&gt; ConfigMap (non-secret) --------------------
+config:
+  APP_ENV: helm
+  APP_MESSAGE: Deployed with Helm
+
+# --- Secrets -&gt; Secret ------------------------------------------------------
+# Leave empty: the chart generates random values on the first install and keeps
+# them on every upgrade (it reads the existing Secret back with `lookup`).
+# Set them only if you need known values: --set-string secrets.jwtSecret=...
+secrets:
+  postgresPassword: &quot;&quot;
+  jwtSecret: &quot;&quot;</code></pre></div></details></article><article class="step" id="s-10-3">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-10-3" data-key="s-10-3" aria-label="Mark step 10.3 done">
+<span class="snum">10.3</span><h3>Deploy with Helm</h3></header>
+<div class="meta"><span class="branch">Tab 3</span><span class="chip chip-passed"><i></i>release deployed</span></div>
+<ol class="acts"><li class="act act-say"><span class="tag tag-say">SAY</span><div>First I remove the handwritten deployment, so Helm owns everything in the namespace.</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r80">Copy</button><pre id="code-r80"><code>kubectl delete namespace m2-project
+helm install campus-events ./myapp -n m2-project --create-namespace --wait --timeout 5m</code></pre></div></div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div>The NOTES.txt output: URL and useful commands.</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r81">Copy</button><pre id="code-r81"><code>helm list -n m2-project
+kubectl get all,pvc,ingress -n m2-project
+curl -s http://$EC2_IP.nip.io/api/info; echo
+open &quot;http://$EC2_IP.nip.io&quot;</code></pre></div></div></li><li class="act act-note"><span class="tag tag-note">NOTE</span><div>Deleting the namespace also deleted the old database volume: register again on the new deployment.</div></li></ol><details class="yml"><summary>Show the file <code>myapp/templates/deployment.yaml</code></summary><div class="codewrap"><button class="copy" type="button" data-target="code-s-10-3">Copy</button><pre id="code-s-10-3"><code>{{- $fullname := include &quot;myapp.fullname&quot; . -}}
+{{- /* Roll the pods when the ConfigMap changes (env vars are read only at start). */ -}}
+{{- $configHash := include (print $.Template.BasePath &quot;/configmap.yaml&quot;) . | sha256sum | trunc 16 -}}
+# ---------------------------------------------------------------- database
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $fullname }}-db
+  labels:
+    {{- include &quot;myapp.labels&quot; . | nindent 4 }}
+    app.kubernetes.io/name: db
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate # one volume, one Postgres at a time
+  selector:
+    matchLabels:
+      {{- include &quot;myapp.selector&quot; (list . &quot;db&quot;) | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include &quot;myapp.labels&quot; . | nindent 8 }}
+        app.kubernetes.io/name: db
+    spec:
+      containers:
+        - name: postgres
+          image: &quot;{{ .Values.database.image.repository }}:{{ .Values.database.image.tag }}&quot;
+          ports:
+            - name: postgres
+              containerPort: 5432
+          env:
+            - name: POSTGRES_USER
+              valueFrom:
+                configMapKeyRef: { name: {{ include &quot;myapp.configName&quot; . }}, key: PGUSER }
+            - name: POSTGRES_DB
+              valueFrom:
+                configMapKeyRef: { name: {{ include &quot;myapp.configName&quot; . }}, key: PGDATABASE }
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: {{ include &quot;myapp.secretName&quot; . }}, key: POSTGRES_PASSWORD }
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql
+          readinessProbe:
+            exec:
+              command: [&quot;sh&quot;, &quot;-c&quot;, &#x27;pg_isready -U &quot;$POSTGRES_USER&quot; -d &quot;$POSTGRES_DB&quot;&#x27;]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: [&quot;sh&quot;, &quot;-c&quot;, &#x27;pg_isready -U &quot;$POSTGRES_USER&quot; -d &quot;$POSTGRES_DB&quot;&#x27;]
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          resources:
+            {{- toYaml .Values.database.resources | nindent 12 }}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ $fullname }}-db-data
+---
+# ---------------------------------------------------------------- backend
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $fullname }}-backend
+  labels:
+    {{- include &quot;myapp.labels&quot; . | nindent 4 }}
+    app.kubernetes.io/name: backend
+    app.kubernetes.io/version: {{ .Values.backend.image.tag | quote }}
+spec:
+  replicas: {{ .Values.backend.replicaCount }}
+  revisionHistoryLimit: 10
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }
+  selector:
+    matchLabels:
+      {{- include &quot;myapp.selector&quot; (list . &quot;backend&quot;) | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include &quot;myapp.labels&quot; . | nindent 8 }}
+        app.kubernetes.io/name: backend
+      annotations:
+        checksum/config: {{ $configHash }}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      initContainers:
+        - name: wait-for-db # the backend starts only once Postgres answers
+          image: &quot;{{ .Values.database.image.repository }}:{{ .Values.database.image.tag }}&quot;
+          command: [&quot;sh&quot;, &quot;-c&quot;, &#x27;until pg_isready -h &quot;$PGHOST&quot; -p &quot;$PGPORT&quot;; do echo &quot;waiting for $PGHOST:$PGPORT&quot;; sleep 2; done&#x27;]
+          envFrom:
+            - configMapRef:
+                name: {{ include &quot;myapp.configName&quot; . }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+      containers:
+        - name: backend
+          image: &quot;{{ .Values.backend.image.repository }}:{{ .Values.backend.image.tag }}&quot;
+          imagePullPolicy: {{ .Values.backend.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.backend.service.port }}
+          envFrom:
+            - configMapRef:
+                name: {{ include &quot;myapp.configName&quot; . }}
+          env:
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef: { name: {{ include &quot;myapp.secretName&quot; . }}, key: POSTGRES_PASSWORD }
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef: { name: {{ include &quot;myapp.secretName&quot; . }}, key: JWT_SECRET }
+            {{- range $name, $value := .Values.backend.env }}
+            - name: {{ $name }}
+              value: {{ $value | toString | quote }}
+            {{- end }}
+          lifecycle:
+            # On termination, keep serving for 5 s while Kubernetes removes the
+            # pod from the Service endpoints: no 502 during rolling updates.
+            preStop:
+              exec: { command: [&quot;sleep&quot;, &quot;5&quot;] }
+          readinessProbe:
+            httpGet: { path: /api/health, port: http }
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /api/livez, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            {{- toYaml .Values.backend.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+---
+# ---------------------------------------------------------------- frontend
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $fullname }}-frontend
+  labels:
+    {{- include &quot;myapp.labels&quot; . | nindent 4 }}
+    app.kubernetes.io/name: frontend
+    app.kubernetes.io/version: {{ .Values.frontend.image.tag | quote }}
+spec:
+  replicas: {{ .Values.frontend.replicaCount }}
+  revisionHistoryLimit: 10
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }
+  selector:
+    matchLabels:
+      {{- include &quot;myapp.selector&quot; (list . &quot;frontend&quot;) | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include &quot;myapp.labels&quot; . | nindent 8 }}
+        app.kubernetes.io/name: frontend
+      annotations:
+        checksum/config: {{ $configHash }}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+      containers:
+        - name: frontend
+          image: &quot;{{ .Values.frontend.image.repository }}:{{ .Values.frontend.image.tag }}&quot;
+          imagePullPolicy: {{ .Values.frontend.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: BACKEND_URL
+              valueFrom:
+                configMapKeyRef: { name: {{ include &quot;myapp.configName&quot; . }}, key: BACKEND_URL }
+            {{- range $name, $value := .Values.frontend.env }}
+            - name: {{ $name }}
+              value: {{ $value | toString | quote }}
+            {{- end }}
+          lifecycle:
+            # On termination, keep serving for 5 s while Kubernetes removes the
+            # pod from the Service endpoints: no 502 during rolling updates.
+            preStop:
+              exec: { command: [&quot;sleep&quot;, &quot;5&quot;] }
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            {{- toYaml .Values.frontend.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }</code></pre></div></details></article><article class="step" id="s-10-4">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-10-4" data-key="s-10-4" aria-label="Mark step 10.4 done">
+<span class="snum">10.4</span><h3>Upgrade, history, rollback with Helm</h3></header>
+<div class="meta"><span class="branch">Tab 3</span><span class="chip chip-passed"><i></i>revision 3 = rollback to 1</span></div>
+<ol class="acts"><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r83">Copy</button><pre id="code-r83"><code>helm upgrade campus-events ./myapp -n m2-project --reuse-values \
+  --set backend.replicaCount=4 \
+  --set-string backend.image.tag=1.1.0 --set-string frontend.image.tag=1.1.0 --wait
+kubectl get deploy -n m2-project
+helm history campus-events -n m2-project</code></pre></div></div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div>4 backend replicas, footer 1.1.0, revision 2.</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r84">Copy</button><pre id="code-r84"><code>helm rollback campus-events 1 -n m2-project --wait
+helm history campus-events -n m2-project
+helm get values campus-events -n m2-project</code></pre></div></div></li><li class="act act-say"><span class="tag tag-say">SAY</span><div>Helm versions the whole release (images, replicas and config together), so one command rolls everything back.</div></li><li class="act act-note"><span class="tag tag-note">NOTE</span><div>The Secret survives upgrades: the chart reads the existing one back with <code>lookup</code> instead of generating a new password that Postgres would reject.</div></li></ol><details class="yml"><summary>Show the file <code>myapp/templates/secret.yaml</code></summary><div class="codewrap"><button class="copy" type="button" data-target="code-s-10-4">Copy</button><pre id="code-s-10-4"><code>{{- /*
+Secret values: taken from values.yaml if set; otherwise reused from the Secret
+already in the cluster (lookup); otherwise generated once at random. Reusing
+matters: Postgres sets its password only when the volume is first initialised,
+so a new random password on every upgrade would lock the backend out.
+*/ -}}
+{{- $existing := lookup &quot;v1&quot; &quot;Secret&quot; .Release.Namespace (include &quot;myapp.secretName&quot; .) -}}
+{{- $old := dict -}}
+{{- if and $existing $existing.data -}}{{- $old = $existing.data -}}{{- end -}}
+{{- $pg := .Values.secrets.postgresPassword -}}
+{{- if and (not $pg) (hasKey $old &quot;POSTGRES_PASSWORD&quot;) -}}{{- $pg = index $old &quot;POSTGRES_PASSWORD&quot; | b64dec -}}{{- end -}}
+{{- if not $pg -}}{{- $pg = randAlphaNum 32 -}}{{- end -}}
+{{- $jwt := .Values.secrets.jwtSecret -}}
+{{- if and (not $jwt) (hasKey $old &quot;JWT_SECRET&quot;) -}}{{- $jwt = index $old &quot;JWT_SECRET&quot; | b64dec -}}{{- end -}}
+{{- if not $jwt -}}{{- $jwt = randAlphaNum 48 -}}{{- end -}}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ include &quot;myapp.secretName&quot; . }}
+  labels:
+    {{- include &quot;myapp.labels&quot; . | nindent 4 }}
+type: Opaque
+data:
+  POSTGRES_PASSWORD: {{ $pg | b64enc | quote }}
+  JWT_SECRET: {{ $jwt | b64enc | quote }}</code></pre></div></details></article></section><section class="sec" id="section-11-github-actions-pipeline"><h2>Section 11 - GitHub Actions pipeline</h2><p>On every push to main: lint the chart and manifests, build multi-arch images tagged <code>sha-&lt;commit&gt;</code>, push them to Docker Hub, copy the chart to EC2 over SSH and run <code>helm upgrade --install</code> there, then smoke-test the public URL. Pull requests run lint and build only.</p><article class="step" id="s-11-1">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-11-1" data-key="s-11-1" aria-label="Mark step 11.1 done">
+<span class="snum">11.1</span><h3>Prepare the server for the pipeline</h3></header>
+<div class="meta"><span class="branch">EC2 (ssh tab)</span></div>
+<ol class="acts"><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r86">Copy</button><pre id="code-r86"><code>curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4 | bash
+helm version
+helm list -n m2-project</code></pre></div></div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div>The server sees the same release you installed from the Mac: there is one cluster, so there is one release.</div></li><li class="act act-go"><span class="tag tag-go">GO</span><div>AWS console -> Security groups -> <code>campus-events-k3s-sg</code> -> Edit inbound rules -> SSH rule source <b>Anywhere-IPv4</b> -> Save.</div></li><li class="act act-note"><span class="tag tag-note">NOTE</span><div>GitHub's hosted runners have no fixed IP range small enough to list, so port 22 must be reachable from anywhere. Only key authentication is enabled (no passwords) and the host key is pinned. Set it back to My IP after grading.</div></li></ol></article><article class="step" id="s-11-2">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-11-2" data-key="s-11-2" aria-label="Mark step 11.2 done">
+<span class="snum">11.2</span><h3>Secrets and variables in GitHub</h3></header>
+<div class="meta"><span class="branch">Tab 3</span></div>
+<ol class="acts"><li class="act act-off"><span class="tag tag-off">OFF-CAM</span><div>Docker Hub -> Personal access tokens -> Generate a second token <code>github-actions</code>, <b>Read &amp; Write</b>. Copy it.</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r87">Copy</button><pre id="code-r87"><code>gh secret set DOCKERHUB_TOKEN          # paste the token, Enter
+gh secret set EC2_SSH_KEY &lt; &quot;$KEY&quot;
+ssh-keyscan -t ed25519 &quot;$EC2_IP&quot; 2&gt;/dev/null | gh secret set EC2_KNOWN_HOSTS
+gh variable set DOCKERHUB_USERNAME --body &quot;$DH&quot;
+gh variable set EC2_HOST --body &quot;$EC2_IP&quot;
+gh secret list &amp;&amp; gh variable list</code></pre></div></div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div>GitHub -> Settings -> Secrets and variables -> Actions: 3 secrets (values hidden), 2 variables.</div></li><li class="act act-say"><span class="tag tag-say">SAY</span><div>Secrets are encrypted by GitHub and masked in logs; the IP and the username are not secret, so they are plain variables.</div></li></ol></article><article class="step" id="s-11-3">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-11-3" data-key="s-11-3" aria-label="Mark step 11.3 done">
+<span class="snum">11.3</span><h3>Branch ci/github-actions: pull request run</h3></header>
+<div class="meta"><span class="branch">Tab 3</span><span class="chip chip-passed"><i></i>PR checks green</span></div>
+<ol class="acts"><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r88">Copy</button><pre id="code-r88"><code>git switch -c ci/github-actions
+mkdir -p .github &amp;&amp; cp -R &quot;$SOL/.github/workflows&quot; .github/
+git add -A &amp;&amp; git commit -m &quot;ci: build, push and deploy to k3s with github actions&quot;
+git push -u origin ci/github-actions
+gh pr create --base main --fill
+gh pr checks --watch</code></pre></div></div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div>On the PR page: checks <b>Lint chart and manifests</b>, <b>Build backend</b>, <b>Build frontend</b> green; <b>Deploy</b> skipped (only main deploys).</div></li><li class="act act-say"><span class="tag tag-say">SAY</span><div>The pull request is tested before it can be merged: the chart is linted, and both images must build.</div></li></ol><details class="yml"><summary>Show the file <code>.github/workflows/ci-cd.yml</code></summary><div class="codewrap"><button class="copy" type="button" data-target="code-s-11-3">Copy</button><pre id="code-s-11-3"><code># Section 11: Kubernetes deployment from GitHub Actions.
+#
+#   pull request -&gt; validate (helm lint + schema check) and build the images (no push)
+#   push to main -&gt; validate, build + push to Docker Hub, deploy to K3s on EC2 with Helm
+#
+# Deployment path: the runner copies the chart to the EC2 instance over SSH and
+# runs `helm upgrade --install` there, against the local K3s API. The
+# Kubernetes API (port 6443) is never exposed to GitHub.
+#
+# Repository settings -&gt; Secrets and variables -&gt; Actions:
+#   Variables: DOCKERHUB_USERNAME   your Docker Hub user (lowercase)
+#              EC2_HOST             public IPv4 of the instance, e.g. 13.48.10.20
+#   Secrets:   DOCKERHUB_TOKEN      Docker Hub access token, Read &amp; Write
+#              EC2_SSH_KEY          the private key (.pem) for user ubuntu
+#              EC2_KNOWN_HOSTS      output of: ssh-keyscan -t ed25519 &lt;EC2_HOST&gt;
+name: CI/CD to K3s
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Never run two deployments at the same time; queue them instead.
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  RELEASE: campus-events
+  NAMESPACE: m2-project
+  HELM_VERSION: v4.3.2
+
+jobs:
+  validate:
+    name: Lint chart and manifests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: azure/setup-helm@v5
+        with:
+          version: ${{ env.HELM_VERSION }}
+
+      - name: helm lint
+        run: helm lint ./myapp --strict
+
+      # Render the chart and check every object against the Kubernetes schemas.
+      - name: Schema check (kubeconform)
+        run: |
+          helm template &quot;$RELEASE&quot; ./myapp --namespace &quot;$NAMESPACE&quot; &gt; rendered.yaml
+          docker run --rm -v &quot;$PWD:/work&quot; -w /work ghcr.io/yannh/kubeconform:v0.8.0 \
+            -strict -summary rendered.yaml k8s/
+
+  build:
+    name: Build ${{ matrix.component }}
+    needs: validate
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        component: [backend, frontend]
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # Immutable tag per commit: sha-1a2b3c4. &quot;latest&quot; is only a convenience;
+      # Kubernetes always deploys the exact sha tag.
+      - name: Compute tag
+        id: meta
+        run: echo &quot;tag=sha-${GITHUB_SHA::7}&quot; &gt;&gt; &quot;$GITHUB_OUTPUT&quot;
+
+      - uses: docker/setup-qemu-action@v4 # arm64 emulation (the final stage only)
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Log in to Docker Hub
+        if: github.event_name != &#x27;pull_request&#x27;
+        uses: docker/login-action@v4
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build (and push on main)
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.component }}
+          platforms: linux/amd64,linux/arm64
+          build-args: APP_VERSION=${{ steps.meta.outputs.tag }}
+          push: ${{ github.event_name != &#x27;pull_request&#x27; }}
+          tags: |
+            docker.io/${{ vars.DOCKERHUB_USERNAME }}/campus-events-${{ matrix.component }}:${{ steps.meta.outputs.tag }}
+            docker.io/${{ vars.DOCKERHUB_USERNAME }}/campus-events-${{ matrix.component }}:latest
+          cache-from: type=gha,scope=${{ matrix.component }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.component }}
+
+  deploy:
+    name: Deploy to K3s (EC2)
+    needs: build
+    if: github.event_name != &#x27;pull_request&#x27; &amp;&amp; github.ref == &#x27;refs/heads/main&#x27;
+    runs-on: ubuntu-latest
+    environment:
+      name: k3s-ec2
+      url: http://${{ vars.EC2_HOST }}.nip.io
+    env:
+      TAG: ${{ needs.build.outputs.tag }}
+      SSH: ssh -i ~/.ssh/ec2.pem -o BatchMode=yes ubuntu@${{ vars.EC2_HOST }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up SSH
+        run: |
+          install -m 700 -d ~/.ssh
+          echo &quot;${{ secrets.EC2_SSH_KEY }}&quot; &gt; ~/.ssh/ec2.pem
+          chmod 600 ~/.ssh/ec2.pem
+          # Pinned host key: refuses to connect if someone impersonates the server.
+          echo &quot;${{ secrets.EC2_KNOWN_HOSTS }}&quot; &gt; ~/.ssh/known_hosts
+
+      - name: Copy the chart to the server
+        run: |
+          $SSH &#x27;rm -rf ~/deploy &amp;&amp; mkdir -p ~/deploy&#x27;
+          scp -i ~/.ssh/ec2.pem -o BatchMode=yes -r myapp &quot;ubuntu@${{ vars.EC2_HOST }}:deploy/&quot;
+
+      # --rollback-on-failure (Helm 4; --atomic in Helm 3): if the new pods are not Ready within the timeout, Helm rolls
+      # the release back to the previous revision and the job fails.
+      - name: helm upgrade --install
+        run: |
+          $SSH &quot;export KUBECONFIG=\$HOME/.kube/config; helm upgrade --install $RELEASE ~/deploy/myapp \
+            --namespace $NAMESPACE --create-namespace \
+            --set frontend.image.repository=docker.io/${{ vars.DOCKERHUB_USERNAME }}/campus-events-frontend \
+            --set backend.image.repository=docker.io/${{ vars.DOCKERHUB_USERNAME }}/campus-events-backend \
+            --set-string frontend.image.tag=$TAG \
+            --set-string backend.image.tag=$TAG \
+            --set ingress.host=${{ vars.EC2_HOST }}.nip.io \
+            --set-string config.APP_ENV=k3s-ec2 \
+            --set-string config.APP_MESSAGE=&#x27;Deployed by GitHub Actions run ${{ github.run_number }}&#x27; \
+            --rollback-on-failure --wait --timeout 5m &amp;&amp; helm history $RELEASE -n $NAMESPACE --max 5 \
+            &amp;&amp; kubectl get pods -n $NAMESPACE -o wide&quot;
+
+      - name: Smoke test
+        run: |
+          url=&quot;http://${{ vars.EC2_HOST }}.nip.io&quot;
+          curl -fsS --retry 5 --retry-delay 3 --retry-all-errors &quot;$url/api/health&quot;; echo
+          curl -fsS &quot;$url/api/info&quot; | tee info.json; echo
+          grep -q &quot;\&quot;version\&quot;:\&quot;$TAG\&quot;&quot; info.json # the new image is the one answering
+          curl -fsS &quot;$url/&quot; | grep -q &quot;&lt;title&gt;&quot;
+
+      - name: Remove the key
+        if: always()
+        run: rm -f ~/.ssh/ec2.pem</code></pre></div></details></article><article class="step" id="s-11-4">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-11-4" data-key="s-11-4" aria-label="Mark step 11.4 done">
+<span class="snum">11.4</span><h3>Merge: the pipeline deploys</h3></header>
+<div class="meta"><span class="branch">Tab 3 + browser</span><span class="chip chip-passed"><i></i>deployed by CI</span></div>
+<ol class="acts"><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r90">Copy</button><pre id="code-r90"><code>gh pr merge --merge --delete-branch
+git switch main &amp;&amp; git pull --ff-only
+gh run watch</code></pre></div></div></li><li class="act act-go"><span class="tag tag-go">GO</span><div>GitHub -> <b>Actions</b> -> the run on main: the graph validate -> build (x2) -> deploy.</div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div>Deploy job log: the <code>helm upgrade</code> output, <code>helm history</code>, the pods, and the smoke test that checks that the new version answers.</div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r91">Copy</button><pre id="code-r91"><code>helm history campus-events -n m2-project
+kubectl get pods -n m2-project
+curl -s http://$EC2_IP.nip.io/api/info; echo</code></pre></div></div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div>Docker Hub: new tags <code>sha-xxxxxxx</code> and <code>latest</code>. About page: version <b>sha-xxxxxxx</b>, message <i>Deployed by GitHub Actions run N</i>.</div></li><li class="act act-say"><span class="tag tag-say">SAY</span><div>From merge to running on Kubernetes with no manual step. The environment link on the run page opens the live app.</div></li></ol></article><article class="step" id="s-11-5">
+<header class="shead"><input type="checkbox" class="tick" id="chk-s-11-5" data-key="s-11-5" aria-label="Mark step 11.5 done">
+<span class="snum">11.5</span><h3>A code change, end to end</h3></header>
+<div class="meta"><span class="branch">Tab 1 or 3</span><span class="chip chip-passed"><i></i>change live</span></div>
+<ol class="acts"><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r92">Copy</button><pre id="code-r92"><code>git switch -c feat/new-tagline
+sed -i &#x27;&#x27; &#x27;s/Reserve your seat in one click./Reserve your seat in one click. Now running on Kubernetes!/&#x27; frontend/src/pages/Home.jsx
+git diff</code></pre></div></div></li><li class="act act-run"><span class="tag tag-run">RUN</span><div><div class="codewrap"><button class="copy" type="button" data-target="code-r93">Copy</button><pre id="code-r93"><code>git add -A &amp;&amp; git commit -m &quot;feat(frontend): mention kubernetes in the home tagline&quot;
+git push -u origin feat/new-tagline
+gh pr create --base main --fill</code></pre></div></div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div>Checks pass on the PR -> <code>gh pr merge --merge --delete-branch</code> -> <code>git switch main &amp;&amp; git pull</code> -> <code>gh run watch</code>.</div></li><li class="act act-show"><span class="tag tag-show">SHOW</span><div>Refresh <code>http://&lt;EC2_IP&gt;.nip.io</code>: the new tagline. A rolling update replaced the pods with zero downtime.</div></li><li class="act act-say"><span class="tag tag-say">SAY</span><div>Recap: a three-tier app in Git with branches and pull requests, containerized with Docker, run on Minikube with scaling, self-healing, ConfigMaps, Secrets, rolling updates and rollbacks; then on K3s in AWS, packaged with Helm, and deployed automatically by GitHub Actions. Stop recording.</div></li></ol></article></section><section class="sec" id="troubleshooting"><h2>Troubleshooting</h2><div class="tablewrap"><table><thead><tr><th>Symptom</th><th>Cause / fix</th></tr></thead><tbody><tr><td><code>ImagePullBackOff</code> on every pod</td><td>Wrong image name (placeholder not replaced: <code>grep image: k8s/*.yaml</code>), the tag wasn't pushed, or the Docker Hub repository is private.</td></tr><tr><td><code>exec format error</code></td><td>An image built for one architecture only. Use <code>scripts/publish.sh</code> (amd64 + arm64).</td></tr><tr><td>Backend <code>Init:0/1</code> for a long time</td><td>The database isn't Ready: <code>kubectl describe pod -l app.kubernetes.io/name=db</code>, <code>kubectl logs deploy/db</code>. Is the Secret there? Is the PVC Bound?</td></tr><tr><td>Backend logs <code>password authentication failed</code></td><td>The Secret changed after Postgres initialised its volume. Postgres keeps the first password: delete the PVC (data loss) or put the old password back.</td></tr><tr><td><code>campus-events.127.0.0.1.nip.io</code> doesn't load</td><td><code>minikube tunnel</code> not running (Tab 2), or the ingress addon isn't ready: <code>kubectl get pods -n ingress-nginx</code>. Fallback: <code>minikube service frontend -n m2-project</code>.</td></tr><tr><td>nip.io doesn't resolve</td><td>Some routers/DNS block answers pointing to private IPs. Use <code>8.8.8.8</code> as DNS, or add <code>127.0.0.1 campus-events.127.0.0.1.nip.io</code> to /etc/hosts.</td></tr><tr><td>kubectl talks to the wrong cluster</td><td><code>kubectl config current-context</code> / <code>kubectl get nodes</code>. Tab 3 needs <code>export KUBECONFIG=~/.kube/k3s-ec2.yaml</code>.</td></tr><tr><td>Mac kubectl to K3s: <code>x509: certificate is valid for ...</code></td><td>K3s was installed without <code>--tls-san &lt;public IP&gt;</code>, or the IP changed (stop/start). Rerun the install command with the current IP (it updates in place), and fetch the kubeconfig again.</td></tr><tr><td>Mac kubectl to K3s: timeout</td><td>Port 6443 not open to My IP in the security group, or your IP changed (other network).</td></tr><tr><td>http://EC2_IP times out</td><td>Port 80 not open in the security group, or Traefik not running: <code>kubectl get pods -n kube-system</code>.</td></tr><tr><td>CI deploy: <code>Host key verification failed</code></td><td>EC2_KNOWN_HOSTS is empty or from an old IP: rerun the <code>ssh-keyscan | gh secret set</code> line.</td></tr><tr><td>CI deploy: <code>Permission denied (publickey)</code> / timeout</td><td>EC2_SSH_KEY isn't the whole .pem file, or port 22 isn't open to Anywhere.</td></tr><tr><td>CI deploy: <code>helm: command not found</code></td><td>Helm isn't installed on the EC2 instance (step 11.1).</td></tr><tr><td>CI deploy fails with <code>rolled back due to rollback-on-failure</code></td><td>The new pods weren't Ready in 5 min. Helm restored the previous revision; check <code>kubectl describe pod</code> on the server.</td></tr><tr><td>CI push: <code>unauthorized</code></td><td>DOCKERHUB_TOKEN lacks Write access, or DOCKERHUB_USERNAME is wrong.</td></tr></tbody></table></div></section><section class="sec" id="cleanup-after-grading"><h2>Cleanup after grading</h2><div class="tablewrap"><table><thead><tr><th>What</th><th>How</th></tr></thead><tbody><tr><td>EC2 instance (costs money)</td><td>EC2 -> Instances -> select -> Instance state -> <b>Terminate</b>. Then delete the security group and the key pair (EC2 -> Key pairs).</td></tr><tr><td>Minikube</td><td><code>minikube delete</code> (frees the disk space).</td></tr><tr><td>Docker Hub tokens</td><td>Docker Hub -> Personal access tokens -> delete both. <code>docker logout</code>.</td></tr><tr><td>GitHub</td><td>Settings -> Secrets and variables -> Actions: delete the 3 secrets. Keep the repository (it is part of the deliverable).</td></tr><tr><td>Local files</td><td><code>rm ~/.kube/k3s-ec2.yaml ~/a3.env</code>; keep or delete <code>~/.ssh/campus-events-k3s.pem</code>.</td></tr></tbody></table></div></section></main>
+</div>
+<script>
+(function () {
+  var KEY = "a3-guide-done"; var state = {};
+  try { state = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { state = {}; }
+  function paint(id) {
+    var on = !!state[id];
+    var el = document.getElementById(id); if (el) el.classList.toggle("is-done", on);
+    var a = document.querySelector('nav a[href="#' + id + '"]'); if (a) a.classList.toggle("done", on);
+  }
+  document.querySelectorAll(".tick").forEach(function (box) {
+    var id = box.dataset.key; box.checked = !!state[id]; paint(id);
+    box.addEventListener("change", function () {
+      state[id] = box.checked; paint(id);
+      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+    });
+  });
+  document.querySelectorAll(".copy").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var pre = document.getElementById(btn.dataset.target); var text = pre.textContent;
+      function selectIt() { var r = document.createRange(); r.selectNodeContents(pre); var s = getSelection(); s.removeAllRanges(); s.addRange(r); btn.textContent = "Selected, press Cmd+C"; }
+      var p = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(text) : Promise.reject();
+      p.then(function () { btn.textContent = "Copied"; }, selectIt);
+      setTimeout(function () { btn.textContent = "Copy"; }, 2200);
+    });
+  });
+})();
+</script>

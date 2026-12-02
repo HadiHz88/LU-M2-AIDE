@@ -1,0 +1,105 @@
+# Section 4: the REST API (Express). 3 replicas behind one Service.
+#
+# Configuration comes from outside the image (section 7):
+#   envFrom ConfigMap  -> PGHOST, PGPORT, PGDATABASE, PGUSER, PORT, APP_ENV, ...
+#   env from Secret    -> PGPASSWORD and JWT_SECRET
+# The pg library reads the PG* variables on its own: that IS the
+# backend-to-database communication (host "db" = the database Service).
+#
+#   kubectl get deploy,rs,pods -n m2-project -l app.kubernetes.io/name=backend
+#   kubectl exec -n m2-project deploy/backend -- printenv | grep -E 'PG|APP_|JWT'
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: m2-project
+  labels:
+    app.kubernetes.io/name: backend
+    app.kubernetes.io/part-of: campus-events
+  annotations:
+    kubernetes.io/change-cause: "initial deployment: backend 1.0.0" # shown by `kubectl rollout history`
+spec:
+  replicas: 3
+  revisionHistoryLimit: 10 # old ReplicaSets kept for `kubectl rollout undo`
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1        # at most 1 extra pod during an update
+      maxUnavailable: 0  # never go below the desired count: zero downtime
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: backend
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: backend
+        app.kubernetes.io/part-of: campus-events
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000 # the "node" user of the image
+      # Runs to completion BEFORE the backend starts: waits until the database
+      # Service answers, so the API does not crash-loop on a cold start.
+      initContainers:
+        - name: wait-for-db
+          image: postgres:18-alpine # only for its pg_isready client
+          command: ["sh", "-c", 'until pg_isready -h "$PGHOST" -p "$PGPORT"; do echo "waiting for $PGHOST:$PGPORT"; sleep 2; done']
+          envFrom:
+            - configMapRef:
+                name: campus-events-config
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+      containers:
+        - name: backend
+          image: docker.io/REPLACE-WITH-DOCKERHUB-USER/campus-events-backend:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3000
+          envFrom:
+            - configMapRef:
+                name: campus-events-config # every key -> an environment variable
+          env:
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef: { name: campus-events-secrets, key: POSTGRES_PASSWORD }
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef: { name: campus-events-secrets, key: JWT_SECRET }
+          lifecycle:
+            # On termination, keep serving for 5 s while Kubernetes removes the
+            # pod from the Service endpoints: no 502 during rolling updates.
+            preStop:
+              exec: { command: ["sleep", "5"] }
+          readinessProbe: # in the Service only when it can reach the database
+            httpGet: { path: /api/health, port: http }
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe: # restarted only if the process itself hangs
+            httpGet: { path: /api/livez, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 256Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend # the DNS name nginx uses: http://backend:3000
+  namespace: m2-project
+  labels:
+    app.kubernetes.io/name: backend
+    app.kubernetes.io/part-of: campus-events
+spec:
+  type: ClusterIP # internal: only the frontend talks to it
+  selector:
+    app.kubernetes.io/name: backend
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http

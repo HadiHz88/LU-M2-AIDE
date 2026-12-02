@@ -1,0 +1,28 @@
+# Section 7: non-secret configuration, kept OUT of the image.
+# Every key becomes an environment variable in the pods that load it
+# (envFrom in 04-backend.yaml; single keys with configMapKeyRef in 03-db.yaml and 05-frontend.yaml).
+#
+#   kubectl get configmap campus-events-config -n m2-project -o yaml
+#   kubectl describe configmap campus-events-config -n m2-project
+#
+# Pods read env vars only at start: after editing, run
+#   kubectl rollout restart deployment/backend -n m2-project
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: campus-events-config
+  namespace: m2-project
+  labels:
+    app.kubernetes.io/part-of: campus-events
+data:
+  # Shown on the About page (GET /api/info)
+  APP_ENV: minikube
+  APP_MESSAGE: Hello from a Kubernetes ConfigMap
+  # Backend -> database: "db" is the database Service name (cluster DNS)
+  PGHOST: db
+  PGPORT: "5432" # ConfigMap values are always strings: quote numbers
+  PGDATABASE: campus_events
+  PGUSER: app
+  PORT: "3000"
+  # Frontend -> backend: nginx proxies /api to the backend Service
+  BACKEND_URL: http://backend:3000

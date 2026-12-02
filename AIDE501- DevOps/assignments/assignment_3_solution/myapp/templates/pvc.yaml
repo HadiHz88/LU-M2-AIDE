@@ -1,0 +1,19 @@
+# Persistent storage for PostgreSQL. Kept by `helm uninstall` (resource-policy)
+# so a reinstall finds the same data.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "myapp.fullname" . }}-db-data
+  labels:
+    {{- include "myapp.labels" . | nindent 4 }}
+    app.kubernetes.io/name: db
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  accessModes: [ReadWriteOnce]
+  {{- with .Values.database.storage.storageClassName }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.database.storage.size }}

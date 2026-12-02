@@ -1,0 +1,98 @@
+# Section 4: the database. PostgreSQL with persistent storage.
+#
+#   PersistentVolumeClaim  "I need 1 GiB of disk." The cluster's default
+#                          StorageClass creates the volume (Minikube: hostPath,
+#                          K3s: local-path), so data survives pod restarts.
+#   Deployment             one Postgres pod. replicas: 1 and strategy Recreate:
+#                          two Postgres processes must never share a data dir.
+#   Service "db"           stable name + IP. The backend connects to db:5432.
+#
+#   kubectl get pvc,pv -n m2-project
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: db-data
+  namespace: m2-project
+  labels:
+    app.kubernetes.io/name: db
+    app.kubernetes.io/part-of: campus-events
+spec:
+  accessModes: [ReadWriteOnce] # mounted read-write by one node at a time
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: db
+  namespace: m2-project
+  labels:
+    app.kubernetes.io/name: db
+    app.kubernetes.io/part-of: campus-events
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate # stop the old pod before starting the new one (single volume)
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: db
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: db
+        app.kubernetes.io/part-of: campus-events
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:18-alpine
+          ports:
+            - name: postgres
+              containerPort: 5432
+          env:
+            - name: POSTGRES_USER
+              valueFrom:
+                configMapKeyRef: { name: campus-events-config, key: PGUSER }
+            - name: POSTGRES_DB
+              valueFrom:
+                configMapKeyRef: { name: campus-events-config, key: PGDATABASE }
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: campus-events-secrets, key: POSTGRES_PASSWORD }
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql # Postgres 18 keeps its data under here
+          readinessProbe: # receive traffic only once Postgres accepts connections
+            exec:
+              command: ["sh", "-c", 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"']
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"']
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { memory: 512Mi }
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: db-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: db
+  namespace: m2-project
+  labels:
+    app.kubernetes.io/name: db
+    app.kubernetes.io/part-of: campus-events
+spec:
+  type: ClusterIP # internal only: never exposed outside the cluster
+  selector:
+    app.kubernetes.io/name: db
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres

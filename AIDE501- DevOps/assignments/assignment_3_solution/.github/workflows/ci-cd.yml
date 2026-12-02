@@ -1,0 +1,153 @@
+# Section 11: Kubernetes deployment from GitHub Actions.
+#
+#   pull request -> validate (helm lint + schema check) and build the images (no push)
+#   push to main -> validate, build + push to Docker Hub, deploy to K3s on EC2 with Helm
+#
+# Deployment path: the runner copies the chart to the EC2 instance over SSH and
+# runs `helm upgrade --install` there, against the local K3s API. The
+# Kubernetes API (port 6443) is never exposed to GitHub.
+#
+# Repository settings -> Secrets and variables -> Actions:
+#   Variables: DOCKERHUB_USERNAME   your Docker Hub user (lowercase)
+#              EC2_HOST             public IPv4 of the instance, e.g. 13.48.10.20
+#   Secrets:   DOCKERHUB_TOKEN      Docker Hub access token, Read & Write
+#              EC2_SSH_KEY          the private key (.pem) for user ubuntu
+#              EC2_KNOWN_HOSTS      output of: ssh-keyscan -t ed25519 <EC2_HOST>
+name: CI/CD to K3s
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Never run two deployments at the same time; queue them instead.
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  RELEASE: campus-events
+  NAMESPACE: m2-project
+  HELM_VERSION: v4.3.2
+
+jobs:
+  validate:
+    name: Lint chart and manifests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: azure/setup-helm@v5
+        with:
+          version: ${{ env.HELM_VERSION }}
+
+      - name: helm lint
+        run: helm lint ./myapp --strict
+
+      # Render the chart and check every object against the Kubernetes schemas.
+      - name: Schema check (kubeconform)
+        run: |
+          helm template "$RELEASE" ./myapp --namespace "$NAMESPACE" > rendered.yaml
+          docker run --rm -v "$PWD:/work" -w /work ghcr.io/yannh/kubeconform:v0.8.0 \
+            -strict -summary rendered.yaml k8s/
+
+  build:
+    name: Build ${{ matrix.component }}
+    needs: validate
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        component: [backend, frontend]
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # Immutable tag per commit: sha-1a2b3c4. "latest" is only a convenience;
+      # Kubernetes always deploys the exact sha tag.
+      - name: Compute tag
+        id: meta
+        run: echo "tag=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-qemu-action@v4 # arm64 emulation (the final stage only)
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Log in to Docker Hub
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v4
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build (and push on main)
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.component }}
+          platforms: linux/amd64,linux/arm64
+          build-args: APP_VERSION=${{ steps.meta.outputs.tag }}
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: |
+            docker.io/${{ vars.DOCKERHUB_USERNAME }}/campus-events-${{ matrix.component }}:${{ steps.meta.outputs.tag }}
+            docker.io/${{ vars.DOCKERHUB_USERNAME }}/campus-events-${{ matrix.component }}:latest
+          cache-from: type=gha,scope=${{ matrix.component }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.component }}
+
+  deploy:
+    name: Deploy to K3s (EC2)
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: k3s-ec2
+      url: http://${{ vars.EC2_HOST }}.nip.io
+    env:
+      TAG: ${{ needs.build.outputs.tag }}
+      SSH: ssh -i ~/.ssh/ec2.pem -o BatchMode=yes ubuntu@${{ vars.EC2_HOST }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up SSH
+        run: |
+          install -m 700 -d ~/.ssh
+          echo "${{ secrets.EC2_SSH_KEY }}" > ~/.ssh/ec2.pem
+          chmod 600 ~/.ssh/ec2.pem
+          # Pinned host key: refuses to connect if someone impersonates the server.
+          echo "${{ secrets.EC2_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+
+      - name: Copy the chart to the server
+        run: |
+          $SSH 'rm -rf ~/deploy && mkdir -p ~/deploy'
+          scp -i ~/.ssh/ec2.pem -o BatchMode=yes -r myapp "ubuntu@${{ vars.EC2_HOST }}:deploy/"
+
+      # --rollback-on-failure (Helm 4; --atomic in Helm 3): if the new pods are not Ready within the timeout, Helm rolls
+      # the release back to the previous revision and the job fails.
+      - name: helm upgrade --install
+        run: |
+          $SSH "export KUBECONFIG=\$HOME/.kube/config; helm upgrade --install $RELEASE ~/deploy/myapp \
+            --namespace $NAMESPACE --create-namespace \
+            --set frontend.image.repository=docker.io/${{ vars.DOCKERHUB_USERNAME }}/campus-events-frontend \
+            --set backend.image.repository=docker.io/${{ vars.DOCKERHUB_USERNAME }}/campus-events-backend \
+            --set-string frontend.image.tag=$TAG \
+            --set-string backend.image.tag=$TAG \
+            --set ingress.host=${{ vars.EC2_HOST }}.nip.io \
+            --set-string config.APP_ENV=k3s-ec2 \
+            --set-string config.APP_MESSAGE='Deployed by GitHub Actions run ${{ github.run_number }}' \
+            --rollback-on-failure --wait --timeout 5m && helm history $RELEASE -n $NAMESPACE --max 5 \
+            && kubectl get pods -n $NAMESPACE -o wide"
+
+      - name: Smoke test
+        run: |
+          url="http://${{ vars.EC2_HOST }}.nip.io"
+          curl -fsS --retry 5 --retry-delay 3 --retry-all-errors "$url/api/health"; echo
+          curl -fsS "$url/api/info" | tee info.json; echo
+          grep -q "\"version\":\"$TAG\"" info.json # the new image is the one answering
+          curl -fsS "$url/" | grep -q "<title>"
+
+      - name: Remove the key
+        if: always()
+        run: rm -f ~/.ssh/ec2.pem

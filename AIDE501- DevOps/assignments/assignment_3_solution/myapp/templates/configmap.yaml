@@ -1,0 +1,18 @@
+# Non-secret configuration: values.yaml "config" plus the connection settings
+# the chart computes (service names depend on the release name).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "myapp.configName" . }}
+  labels:
+    {{- include "myapp.labels" . | nindent 4 }}
+data:
+  {{- range $key, $value := .Values.config }}
+  {{ $key }}: {{ $value | toString | quote }}
+  {{- end }}
+  PGHOST: {{ include "myapp.fullname" . }}-db
+  PGPORT: {{ .Values.database.service.port | quote }}
+  PGDATABASE: {{ .Values.database.name | quote }}
+  PGUSER: {{ .Values.database.user | quote }}
+  PORT: {{ .Values.backend.service.port | quote }}
+  BACKEND_URL: {{ printf "http://%s-backend:%v" (include "myapp.fullname" .) .Values.backend.service.port | quote }}

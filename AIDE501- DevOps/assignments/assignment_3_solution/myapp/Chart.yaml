@@ -1,0 +1,10 @@
+# Section 10: the Helm chart for Campus Events (frontend + backend + PostgreSQL).
+apiVersion: v2
+name: myapp
+description: Campus Events, a three-tier app (React/nginx, Express, PostgreSQL), for AIDE501 Assignment 3
+type: application
+# Version of the CHART (bump when templates change).
+version: 0.1.0
+# Version of the APPLICATION it deploys by default (the image tags in values.yaml).
+appVersion: "1.0.0"
+keywords: [campus-events, aide501, kubernetes]
