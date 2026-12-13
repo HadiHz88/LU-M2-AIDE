@@ -22,6 +22,12 @@ spec:
         {{- include "myapp.labels" . | nindent 8 }}
         app.kubernetes.io/name: db
     spec:
+      securityContext: # postgres user (uid 70); Unconfined: Ubuntu 26.04's containerd AppArmor profile blocks signals Postgres needs
+        runAsUser: 70
+        runAsGroup: 70
+        fsGroup: 70
+        appArmorProfile:
+          type: Unconfined
       containers:
         - name: postgres
           image: "{{ .Values.database.image.repository }}:{{ .Values.database.image.tag }}"
@@ -41,6 +47,11 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /var/lib/postgresql
+          startupProbe: # allow up to 5 min for the first start; liveness waits until this passes
+            exec:
+              command: ["sh", "-c", 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"']
+            periodSeconds: 5
+            failureThreshold: 60
           readinessProbe:
             exec:
               command: ["sh", "-c", 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"']

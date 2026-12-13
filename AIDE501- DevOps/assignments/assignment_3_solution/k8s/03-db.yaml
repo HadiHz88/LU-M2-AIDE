@@ -43,6 +43,18 @@ spec:
         app.kubernetes.io/name: db
         app.kubernetes.io/part-of: campus-events
     spec:
+      # Run as the image's own postgres user (uid 70 in the Alpine image), so
+      # the entrypoint never needs gosu to drop root.
+      # appArmorProfile Unconfined: on Ubuntu 26.04 nodes, containerd's default
+      # AppArmor profile blocks signals between processes in the container.
+      # Postgres relies on them (postmaster <-> backends, pg_ctl stop), so it
+      # hangs at startup. Minikube's node has no AppArmor, so it never showed.
+      securityContext:
+        runAsUser: 70
+        runAsGroup: 70
+        fsGroup: 70
+        appArmorProfile:
+          type: Unconfined
       containers:
         - name: postgres
           image: postgres:18-alpine
@@ -62,6 +74,11 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /var/lib/postgresql # Postgres 18 keeps its data under here
+          startupProbe: # allow up to 5 min for the first start; liveness waits until this passes
+            exec:
+              command: ["sh", "-c", 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"']
+            periodSeconds: 5
+            failureThreshold: 60
           readinessProbe: # receive traffic only once Postgres accepts connections
             exec:
               command: ["sh", "-c", 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"']
