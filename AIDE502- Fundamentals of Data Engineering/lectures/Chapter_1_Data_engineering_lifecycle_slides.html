@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chapter 1: The data engineering lifecycle</title>
+<style>
+:root{color-scheme:light;--bg:#fff;--box:#f7f7f8;--ink:#1d1d1f;--soft:#5f5f66;--line:#d8d8dd;--blue:#0062c4;--tint:#e1edfa;--red:#b3261e;--ctl:#e6e6ea;--seg:#fff}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%}body{margin:0;background:#e9e9ec;color:var(--ink);font:17px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Helvetica Neue","Segoe UI",Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button,select{font-family:inherit;font-size:16px;font-weight:500;line-height:1.2;color:var(--ink);background:var(--ctl);border:0;border-radius:8px;min-height:40px;padding:7px 14px;cursor:pointer}button.go{background:#0062c4;color:#fff}button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid #0062c4;outline-offset:2px}
+#bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 14px;background:#f6f6f8;border-bottom:1px solid var(--line)}#jump{flex:1 1 200px;min-width:0;max-width:560px;margin-right:auto}#cnt{font-variant-numeric:tabular-nums;color:var(--soft);min-width:58px;text-align:center}
+#work{flex:1;min-height:0;display:flex}#view{flex:1;min-width:0;position:relative;overflow:hidden}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0;background:#fbfbfd;overflow:hidden}
+#say{width:min(42%,520px);background:#fff;border-left:1px solid var(--line);overflow:auto;padding:18px 24px 40px}
+#big{position:fixed;inset:0;background:#fff;z-index:9;overflow:auto;padding:14px 16px 30px}#big>button{margin-bottom:12px}#enl{display:none;position:absolute;right:8px;bottom:8px;z-index:3}
+body.full #bar{display:none}body.full,body.full #view{background:#000}
+@media(max-width:820px){#work{flex-direction:column}#view{flex:none;width:100%;aspect-ratio:16/9}#say{width:100%;flex:1;border:0;padding:16px 18px 40px}#fs,#win{display:none}#enl{display:block}#jump{flex-basis:100%}body:not(.talk) #view{margin-block:auto}}
+.s{position:absolute;inset:0;overflow:hidden;line-height:1.5;
+
+
+& { background:#FBFBFD; color:#1D1D1F; padding:112px 128px 128px; display:flex; flex-direction:column;  }
+&::after { content:attr(data-n); position:absolute; right:128px; bottom:52px; font-size:24px; color:#5F5F66; }
+h1 { font-size:104px; line-height:1.06; font-weight:700; letter-spacing:-3px; margin:0; }
+h2 { font-size:60px; line-height:1.12; font-weight:700; letter-spacing:-1.5px; margin:0 0 20px; }
+h3 { font-size:36px; line-height:1.25; font-weight:600; margin:0 0 10px; }
+p { font-size:32px; line-height:1.4; margin:0; }
+li { font-size:32px; line-height:1.4; margin-bottom:14px; }
+ul, ol { margin:0; padding-left:44px; }
+table { font-size:32px; line-height:1.35; width:1664px; color:#1D1D1F; margin-top:28px; }
+.lead + table { margin-top:0; }
+.lead { font-size:36px; line-height:1.4; color:#5F5F66; width:1664px; margin-bottom:40px; }
+.note { font-size:26px; line-height:1.4; color:#5F5F66; }
+.foot { margin-top:auto; font-size:31px; line-height:1.4; color:#1D1D1F; }
+&.dark { background:#1D1D1F; color:#F5F5F7; }
+&.dark::after { color:#A9A9B0; }
+.cols { display:flex; gap:64px; }
+.cols .col { flex:1; }
+.rows { display:flex; flex-direction:column; gap:22px; }
+.panel { background:#F0F0F3; border-radius:18px; padding:34px 38px; box-sizing:border-box; }
+.blue { background:#E1EDFA; }
+.code { font-family:'JetBrains Mono', 'Courier New', monospace; font-size:26px; line-height:1.5; }
+.six { display:grid; grid-template-columns:1fr 1fr 1fr; gap:28px; }
+.six .panel { padding:30px 34px; }
+.six p { font-size:29px; }
+.fragment { opacity:0; transition:opacity 300ms; }
+.fragment.visible { opacity:1; }
+.cover-line { font-size:40px; line-height:1.35; color:#5F5F66; }
+
+.hole{flex:1}
+table{border-collapse:collapse;border:1px solid #d6d6db}td,th{padding:10px 20px;border-bottom:1px solid #d6d6db;text-align:left;vertical-align:top}th{background:#f0f0f3;color:#5f5f66;font-weight:500}
+}
+#live{position:absolute;left:128px;top:204px;width:1664px;height:800px;font-size:18px}
+#live,#big{
+h2{font-size:20px;line-height:1.3;font-weight:600;margin:0 0 4px}p{margin:0 0 14px}.soft,small{color:var(--soft)}small{font-size:15px}
+button{min-height:44px;padding:8px 16px}
+.seg{display:inline-flex;flex-wrap:wrap;background:var(--ctl);border-radius:9px;padding:2px;gap:2px}.seg button{background:none;min-height:40px;border-radius:7px}.seg button[aria-pressed=true]{background:var(--seg);box-shadow:0 1px 2px #0003}
+.row{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-bottom:12px}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:18px 36px}
+.say{font-weight:600;min-height:3em;margin:12px 0 0;max-width:44em}.say+button{margin-top:12px}
+table{border-collapse:collapse;width:100%;font-size:17px;font-variant-numeric:tabular-nums}th{font-weight:500;color:var(--soft);font-size:15px;text-align:left}td,th{padding:7px 8px;border-bottom:1px solid var(--line)}
+#dirty input{width:22px;height:22px;accent-color:#0064d2;display:block;margin:auto}#dirty td:first-child{width:44px;padding:0}#dirty label{display:grid;place-items:center;height:40px}#dirty tr.off td:not(:first-child){color:var(--soft);text-decoration:line-through}#dirty td:last-child,#dirty th:last-child,#dirty td:nth-child(4),#dirty th:nth-child(4){text-align:right}.big{font-size:40px;font-weight:700;letter-spacing:-.02em;line-height:1.1;display:block}@media(max-width:600px){#dirty{font-size:15px}#dirty td,#dirty th{padding-inline:4px}}
+#line{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:24px}
+#line::before{content:"";position:absolute;left:10%;right:10%;top:13px;height:2px;background:var(--line)}
+#line button{background:none;position:relative;padding:34px 2px 6px;font-size:16px}#line button::before{content:"";position:absolute;top:6px;left:50%;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--bg);border:2px solid var(--soft)}#line button[aria-pressed=true]{color:var(--blue);font-weight:600}
+#ball{position:absolute;top:2px;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:var(--blue);transition:left .9s ease-in-out;z-index:1}
+#rec td:last-child{text-align:right;font-weight:600}#rec tr.new td{background:var(--tint)}#rec caption{text-align:left;font-weight:600;padding:0 8px 6px}
+#stext{min-height:250px}
+@media(max-width:600px){#line button{font-size:0;min-height:48px}#line button[aria-pressed=true]{font-size:14px;overflow:visible;display:grid;justify-content:center}#stext{min-height:0}}
+
+#grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));max-width:680px;font-variant-numeric:tabular-nums}
+#grid span{padding:9px 2px;text-align:center;transition:background .3s}#grid .h{color:var(--soft);font-size:15px}
+#grid.r .d{border:solid var(--line);border-width:1px 0;margin-block:3px;background:var(--bg)}#grid.r .c0{border-left-width:1px;border-radius:7px 0 0 7px}#grid.r .c4{border-right-width:1px;border-radius:0 7px 7px 0}
+#grid.c .d{border:solid var(--line);border-width:0 1px;margin-inline:3px;background:var(--bg)}#grid.c .r0{border-top-width:1px;border-radius:7px 7px 0 0}#grid.c .r4{border-bottom-width:1px;border-radius:0 0 7px 7px}
+#grid .on{background:var(--tint)!important}#grid .need{font-weight:700;color:var(--blue)}
+.lab{display:block;font-size:15px;color:var(--soft);margin-bottom:4px}
+
+#pipe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}#pipe>div{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:12px;min-height:232px}#pipe h2{font-size:17px}#pipe .soft{font-size:15px;margin-bottom:8px;line-height:1.3}
+#pipe i{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px;font-style:normal;padding:5px 8px;margin-top:4px;border-radius:6px;background:var(--ctl);font-size:15px;animation:in .45s}
+#pipe i.k{background:var(--tint)}#pipe em{color:var(--soft);font-size:15px}
+@media(max-width:640px){#pipe{grid-template-columns:minmax(0,1fr)}#pipe>div{min-height:0}}
+
+.lane{position:relative;height:84px;border-bottom:2px solid var(--soft);margin:0 12px 10px}.lane>b{position:absolute;left:-12px;top:0;font-weight:600}
+.lane i{position:absolute;bottom:9px;width:18px;height:18px;margin-left:-9px;border-radius:50%;border:2px solid var(--soft);background:var(--bg);opacity:0;transition:opacity .2s,background .2s}.lane i.in{opacity:1}.lane i.ok{background:var(--blue);border-color:var(--blue)}
+.lane u{position:absolute;bottom:0;width:2px;height:42px;margin-left:-1px;background:var(--red)}.lane s{position:absolute;bottom:0;top:28px;width:1px;background:var(--ink)}
+#clock{width:100%;height:44px;accent-color:#0064d2;margin:0}
+#case>div{padding:14px 0;border-top:1px solid var(--line)}#case p{margin:8px 0 0;min-height:1.5em}
+}
+@keyframes in{0%{opacity:0;transform:translateX(-14px)}}
+#live #pipe{grid-template-columns:repeat(3,minmax(0,1fr))!important}#live #line button{font-size:16px!important;display:block}#stext{min-height:215px!important}.lane{height:74px!important}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="ar" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0l6 3-6 3z" fill="#5F5F66"/></marker></defs></svg>
+<div id="bar"><select id="jump" aria-label="Go to a slide"></select><button id="prev">Previous</button><span id="cnt"></span><button id="next" class="go">Next</button><button id="talk" hidden></button><button id="win" hidden></button><button id="fs" title="Key F">Full screen</button></div>
+<div id="work"><div id="view"><div id="stage"><section class="s " id="s-cover" hidden>
+<p style="font-size:32px;font-weight:600">Fundamentals of Data Engineering</p>
+<div style="margin-top:auto;margin-bottom:auto">
+<p style="font-size:36px;color:#0062C4;font-weight:600;margin-bottom:20px">Chapter 1</p>
+<h1 style="width:1400px">The data engineering lifecycle</h1>
+<p class="cover-line" style="margin-top:36px;width:1200px">How one taxi trip becomes one number in a report</p>
+</div>
+
+</section>
+<section class="s " id="s-plan" hidden>
+<h2>After this hour, you can answer six questions</h2>
+<ol style="margin-top:36px;width:1500px">
+<li style="font-size:44px;margin-bottom:44px">Why do companies need data engineers?</li>
+<li style="font-size:44px;margin-bottom:44px">What are the five stages of the data lifecycle?</li>
+<li style="font-size:44px;margin-bottom:44px">What is the difference between OLTP and OLAP?</li>
+<li style="font-size:44px;margin-bottom:44px">When do we choose ETL, and when ELT?</li>
+<li style="font-size:44px;margin-bottom:44px">When is batch enough, and when do we need streaming?</li>
+<li style="font-size:44px;margin-bottom:44px">Which habits make a pipeline safe?</li>
+</ol>
+
+</section>
+<section class="s dark" id="s-average" hidden>
+<p style="font-size:44px;color:#A9A9B0">“What is our average fare?”</p>
+<div style="display:flex;gap:140px;margin-top:auto;margin-bottom:auto">
+<div><p style="font-size:200px;line-height:1.05;font-weight:700;letter-spacing:-8px">$17.64</p><p style="font-size:36px;color:#A9A9B0;margin-top:18px">from the raw data</p></div>
+<div class="fragment"><p style="font-size:200px;line-height:1.05;font-weight:700;letter-spacing:-8px;color:#7DB8FF">$21.80</p><p style="font-size:36px;color:#A9A9B0;margin-top:18px">after we remove two bad rows</p></div>
+</div>
+<p style="font-size:36px">Same question, same company, same day.</p>
+
+</section>
+<section class="s " id="s-rows" hidden>
+<h2>Which rows should not count?</h2>
+<div class="hole" data-box="x-rows"></div>
+
+</section>
+<section class="s " id="s-words" hidden>
+<h2>Four words that we use in every class</h2>
+<div class="rows" style="margin-top:34px">
+<div class="panel blue"><h3>Data engineering</h3><p>Building and running systems that turn raw data into data people can trust and use.</p></div>
+<div style="display:flex;gap:22px">
+<div class="panel" style="flex:1"><h3>Raw data</h3><p>Data exactly as the source gives it. It can have errors.</p></div>
+<div class="panel" style="flex:1"><h3>Clean data</h3><p>Data after we apply clear, written rules.</p></div>
+<div class="panel" style="flex:1"><h3>Pipeline</h3><p>A series of steps that moves and changes data automatically.</p></div></div>
+</div>
+<p class="foot">Building is only half of the job. Running it every day is the other half.</p>
+
+</section>
+<section class="s " id="s-quality" hidden>
+<h2>“Good data” means six different things</h2>
+<table><tr><th style="width:20%">Dimension</th><th style="width:34%">Question</th><th style="width:46%">Example of a problem</th></tr>
+<tr><td>Accuracy</td><td>Does it match reality?</td><td>The trip took 22 minutes, but the data says 2</td></tr>
+<tr><td>Completeness</td><td>Is anything missing?</td><td>A trip has no zone</td></tr>
+<tr><td>Uniqueness</td><td>Is each thing there only once?</td><td>Trip 103 appears twice</td></tr>
+<tr><td>Validity</td><td>Does it follow the rules?</td><td>The fare is −$4.00</td></tr>
+<tr><td>Consistency</td><td>Do two places agree?</td><td>The app says 6 trips, the report says 5</td></tr>
+<tr><td>Timeliness</td><td>Is it fresh enough?</td><td>The morning report shows data from last week</td></tr>
+</table>
+<p class="foot">A row can pass one check and fail another. So we need several checks.</p>
+
+</section>
+<section class="s " id="s-shapes" hidden>
+<h2>Data comes in three shapes</h2>
+<div class="cols" style="margin-top:34px;gap:28px">
+<div class="panel" style="flex:1"><h3>Structured</h3><p>Rows and columns. Every row has the same fields.</p><p class="code" style="margin-top:26px">trip_id, zone, fare<br>103, 161, 18.50<br>104, 161, 11.50</p><p class="note" style="margin-top:26px">Database tables, CSV files</p></div>
+<div class="panel" style="flex:1"><h3>Semi-structured</h3><p>Fields have names, but each record can be different.</p><p class="code" style="margin-top:26px">{ "trip_id": 103,<br>&#160;&#160;"fare": 18.50,<br>&#160;&#160;"tip": { "card": 3 } }</p><p class="note" style="margin-top:26px">JSON from an API, application logs</p></div>
+<div class="panel" style="flex:1"><h3>Unstructured</h3><p>No fields at all. We must extract the information.</p><p class="code" style="margin-top:26px">“The driver was<br>very kind, but the<br>car was cold.”</p><p class="note" style="margin-top:26px">Text, images, sound, video</p></div>
+</div>
+<p class="foot">The less structure the data has, the more work we must do before we can use it.</p>
+
+</section>
+<section class="s " id="s-roles" hidden>
+<h2>Four jobs around the same data</h2>
+<table><tr><th style="width:19%">Role</th><th style="width:27%">Main question</th><th style="width:27%">What they produce</th><th style="width:27%">A typical task</th></tr>
+<tr><td>Software engineer</td><td>How should the app work?</td><td>An application that creates data</td><td>Add a “tip the driver” button</td></tr>
+<tr><td><b>Data engineer</b></td><td><b>Can people trust and use the data?</b></td><td><b>Pipelines and clean tables</b></td><td><b>Copy all new trips every night</b></td></tr>
+<tr><td>Data analyst</td><td>What happened, and why?</td><td>Reports and dashboards</td><td>Explain why revenue fell in March</td></tr>
+<tr><td>Data scientist</td><td>What may happen next?</td><td>Models and predictions</td><td>Predict how many taxis we need tomorrow</td></tr>
+</table>
+<p class="foot">In a restaurant, data engineers are the kitchen. The guest sees only the plate.<br>In a small company, one person may do all four jobs.</p>
+
+</section>
+<section class="s " id="s-lifecycle" hidden>
+<h2>The data engineering lifecycle has five stages</h2>
+<p class="lead">Tools change every year. The stages do not.</p>
+<div style="display:flex;gap:14px;align-items:stretch"><div class="panel" style="flex:1;padding:26px 24px"><h3 style="font-size:32px">Generation</h3><p style="font-size:27px">An app, a sensor or a website creates data</p></div><svg style="width:44px;height:20px;align-self:center;flex:none" viewBox="0 0 44 20" aria-hidden="true"><path d="M0 10H36" stroke="#5F5F66" stroke-width="3"/><path d="M32 3l11 7-11 7z" fill="#5F5F66"/></svg><div class="panel blue" style="flex:1;padding:26px 24px"><h3 style="font-size:32px">Ingestion</h3><p style="font-size:27px">We copy it into our system</p></div><svg style="width:44px;height:20px;align-self:center;flex:none" viewBox="0 0 44 20" aria-hidden="true"><path d="M0 10H36" stroke="#5F5F66" stroke-width="3"/><path d="M32 3l11 7-11 7z" fill="#5F5F66"/></svg><div class="panel blue" style="flex:1;padding:26px 24px"><h3 style="font-size:32px">Storage</h3><p style="font-size:27px">We keep it safe</p></div><svg style="width:44px;height:20px;align-self:center;flex:none" viewBox="0 0 44 20" aria-hidden="true"><path d="M0 10H36" stroke="#5F5F66" stroke-width="3"/><path d="M32 3l11 7-11 7z" fill="#5F5F66"/></svg><div class="panel blue" style="flex:1;padding:26px 24px"><h3 style="font-size:32px">Transformation</h3><p style="font-size:27px">We clean it and add meaning</p></div><svg style="width:44px;height:20px;align-self:center;flex:none" viewBox="0 0 44 20" aria-hidden="true"><path d="M0 10H36" stroke="#5F5F66" stroke-width="3"/><path d="M32 3l11 7-11 7z" fill="#5F5F66"/></svg><div class="panel" style="flex:1;padding:26px 24px"><h3 style="font-size:32px">Serving</h3><p style="font-size:27px">People and programs use it</p></div></div>
+<div class="panel" style="margin-top:28px;padding:28px 34px"><p style="font-size:30px"><b>Under every stage:</b> security, data management, DataOps, data architecture, orchestration, software engineering</p></div>
+<p class="note" style="margin-top:22px">Blue: the stages that the data engineer controls most.</p>
+<p class="foot">For any new tool, ask one question: which stage does it help?</p>
+<p class="note" style="margin-top:14px">Model from Joe Reis and Matt Housley, Fundamentals of Data Engineering, O’Reilly, 2022</p>
+
+</section>
+<section class="s " id="s-trace" hidden>
+<h2>Follow trip 103 through the five stages</h2>
+<div class="hole" data-box="x-stages"></div>
+
+</section>
+<section class="s " id="s-generation" hidden>
+<h2>Generation: we do not control the source</h2>
+<table><tr><th style="width:24%">Source</th><th style="width:34%">Example</th><th style="width:42%">What can surprise us</th></tr>
+<tr><td>Application database</td><td>Trips saved by the taxi app</td><td>A column changes its name</td></tr>
+<tr><td>API</td><td>Weather from another company</td><td>A limit on the number of calls</td></tr>
+<tr><td>Files</td><td>A CSV file from a partner</td><td>The file is late, or its format is different</td></tr>
+<tr><td>Event stream</td><td>GPS position of each taxi</td><td>Events arrive late, twice or in the wrong order</td></tr>
+<tr><td>Sensor</td><td>Temperature in a factory</td><td>The sensor stops, or gives a wrong value</td></tr>
+</table>
+<div class="panel blue" style="margin-top:36px"><p><b>Schema change:</b> the source changes its columns or types. It is one of the most common reasons why a pipeline breaks.</p></div>
+
+</section>
+<section class="s " id="s-ingestion" hidden>
+<h2>Ingestion: three choices to make</h2>
+<table><tr><th style="width:20%">Choice</th><th style="width:40%">Option A</th><th style="width:40%">Option B</th></tr>
+<tr><td>Who starts?</td><td><b>Pull:</b> we ask the source for data</td><td><b>Push:</b> the source sends data to us</td></tr>
+<tr><td>How much?</td><td><b>Full load:</b> copy everything each time</td><td><b>Incremental load:</b> copy only what is new</td></tr>
+<tr><td>How often?</td><td><b>Batch:</b> in groups, on a timetable</td><td><b>Streaming:</b> each event, when it arrives</td></tr>
+</table>
+<div class="cols" style="margin-top:44px;gap:28px">
+<div class="panel" style="flex:1"><h3>Full load</h3><p>Simple and safe. But 10 million rows every night, for only 5,000 new trips?</p></div>
+<div class="panel" style="flex:1"><h3>Incremental load</h3><p>Fast and cheap. But we must know what is new, and we can miss a change.</p></div>
+</div>
+
+</section>
+<section class="s " id="s-idempotent" hidden>
+<h2>A good job can run twice and give the same result</h2>
+<p class="lead">We must copy 1,000 trips. The network stops after 600. We run the job again.</p>
+<div class="cols" style="gap:28px">
+<div class="panel" style="flex:1"><h3>Always add rows</h3><p>First run: 600 rows</p><p>Second run: + 1,000 rows</p><p style="font-size:84px;line-height:1.1;font-weight:700;margin-top:24px;color:#B3261E">1,600 rows</p><p style="margin-top:8px">600 trips are there twice.</p></div>
+<div class="panel blue" style="flex:1"><h3>Replace the day</h3><p>First run: 600 rows</p><p>Second run: delete, then write 1,000</p><p style="font-size:84px;line-height:1.1;font-weight:700;margin-top:24px;color:#0062C4">1,000 rows</p><p style="margin-top:8px">Correct, even after ten runs.</p></div>
+</div>
+<p class="foot"><b>Idempotent:</b> running the job many times gives the same result as running it once.</p>
+
+</section>
+<section class="s " id="s-storage" hidden>
+<h2>Storage: keep three layers, not one table</h2>
+<p class="lead">Each layer has one job. Data moves only from left to right.</p>
+<div style="display:flex;gap:14px;align-items:stretch"><div class="panel blue" style="flex:1;padding:26px 24px"><h3 style="font-size:32px">Raw</h3><p style="font-size:27px">An exact copy, with its errors.<br><br>Never changed by hand.<br><br>Also called <b>bronze</b></p></div><svg style="width:44px;height:20px;align-self:center;flex:none" viewBox="0 0 44 20" aria-hidden="true"><path d="M0 10H36" stroke="#5F5F66" stroke-width="3"/><path d="M32 3l11 7-11 7z" fill="#5F5F66"/></svg><div class="panel" style="flex:1;padding:26px 24px"><h3 style="font-size:32px">Clean</h3><p style="font-size:27px">Errors removed, names and types corrected.<br><br>One row for each real trip.<br><br>Also called <b>silver</b></p></div><svg style="width:44px;height:20px;align-self:center;flex:none" viewBox="0 0 44 20" aria-hidden="true"><path d="M0 10H36" stroke="#5F5F66" stroke-width="3"/><path d="M32 3l11 7-11 7z" fill="#5F5F66"/></svg><div class="panel" style="flex:1;padding:26px 24px"><h3 style="font-size:32px">Report</h3><p style="font-size:27px">Ready for one business need.<br><br>Average fare for each zone.<br><br>Also called <b>gold</b></p></div></div>
+<div class="panel" style="margin-top:36px"><p>We also add <b>loaded_at</b>, the time of our copy. It answers the question “Why was this number different yesterday?”</p></div>
+<p class="foot">Raw data is like an original photo. Edit the copy, and keep the original.</p>
+
+</section>
+<section class="s " id="s-transformation" hidden>
+<h2>Transformation: turn codes into meaning</h2>
+<table><tr><th style="width:34%">Operation</th><th style="width:33%">Before</th><th style="width:33%">After</th></tr>
+<tr><td>Filter: remove bad rows</td><td>fare = −4.00</td><td>The row is not in the clean table</td></tr>
+<tr><td>Remove duplicates</td><td>Trip 103, trip 103</td><td>Trip 103</td></tr>
+<tr><td>Correct the type</td><td>“2026-03-02 08:05” as text</td><td>A real date and time</td></tr>
+<tr><td>Join: add information</td><td>zone_id = 161</td><td>zone = Midtown</td></tr>
+<tr><td>Derive: calculate a value</td><td>08:05 and 08:27</td><td>minutes = 22</td></tr>
+<tr><td>Aggregate: summarise</td><td>3 trips in Midtown</td><td>average fare = 15.00</td></tr>
+</table>
+<p class="foot">The difficult part is not the code. It is to agree on what “correct” means.</p>
+
+</section>
+<section class="s " id="s-serving" hidden>
+<h2>Serving: data has value only when someone uses it</h2>
+<div style="margin-top:34px"><div class="six"><div class="panel"><h3>Dashboards</h3><p>A manager sees the busiest zones and sends more taxis there.</p></div>
+<div class="panel"><h3>Machine learning</h3><p>A model learns from past trips and predicts tomorrow.</p></div>
+<div class="panel"><h3>Other applications</h3><p>The app shows “usually 20 minutes” to the customer.</p></div></div></div>
+<div class="panel blue" style="margin-top:36px"><h3>Two more terms</h3><p><b>Data mart:</b> a small set of tables for one team, such as finance.</p><p style="margin-top:12px"><b>Reverse ETL:</b> we send clean data back to a tool that people use every day, such as the customer service system.</p></div>
+<p class="foot">Before you build, ask: who will use it, and for which decision?</p>
+
+</section>
+<section class="s " id="s-oltp" hidden>
+<h2>OLTP runs the business. OLAP helps us understand it.</h2>
+<table><tr><th style="width:26%"></th><th style="width:37%">OLTP</th><th style="width:37%">OLAP</th></tr>
+<tr><td>Full name</td><td>Online transaction processing</td><td>Online analytical processing</td></tr>
+<tr><td>Typical question</td><td>Show me trip 103</td><td>What is the average fare by month?</td></tr>
+<tr><td>Rows for one question</td><td>A few</td><td>Millions</td></tr>
+<tr><td>Operations</td><td>Many small reads and writes</td><td>Few big reads</td></tr>
+<tr><td>Users</td><td>Customers, through the app</td><td>Analysts and managers</td></tr>
+<tr><td>Usually stored</td><td>By row</td><td>By column</td></tr>
+<tr><td>Example</td><td>PostgreSQL</td><td>DuckDB</td></tr>
+</table>
+<p class="foot">To remember: <b>T</b> for transaction, <b>A</b> for analysis.</p>
+
+</section>
+<section class="s " id="s-acid" hidden>
+<h2>A transaction is all or nothing</h2>
+<p class="lead">The customer pays $18.50. Two things must happen: take the money, and mark the trip as paid.</p>
+<table><tr><th style="width:20%">Letter</th><th style="width:36%">Meaning</th><th style="width:44%">In our example</th></tr>
+<tr><td><b>A</b>tomicity</td><td>All the steps happen, or none</td><td>We never take the money without marking the trip</td></tr>
+<tr><td><b>C</b>onsistency</td><td>The rules are always true</td><td>A payment always belongs to a real trip</td></tr>
+<tr><td><b>I</b>solation</td><td>Two operations do not disturb each other</td><td>Two taps on “Pay” do not break the balance</td></tr>
+<tr><td><b>D</b>urability</td><td>Saved means saved</td><td>The payment survives if the power stops</td></tr>
+</table>
+<p class="foot">OLTP databases are very good at this. It is why the app needs one.</p>
+
+</section>
+<section class="s " id="s-blocks" hidden>
+<h2>How many blocks must the database read?</h2>
+<div class="hole" data-box="x-blocks"></div>
+
+</section>
+<section class="s " id="s-stores" hidden>
+<h2>Four places where data can live</h2>
+<table><tr><th style="width:24%">Place</th><th style="width:27%">What it holds</th><th style="width:24%">Good for</th><th style="width:25%">Be careful</th></tr>
+<tr><td>Database<br>PostgreSQL</td><td>Current data of one application</td><td>Fast, safe transactions</td><td>Heavy reports slow the app</td></tr>
+<tr><td>Data warehouse<br>Snowflake, BigQuery</td><td>Structured tables from many sources</td><td>Reports with SQL</td><td>Cost grows with use</td></tr>
+<tr><td>Data lake<br>files on object storage</td><td>Any file, raw or clean</td><td>Cheap storage, any shape</td><td>Without rules, nobody finds anything</td></tr>
+<tr><td>Lakehouse<br>Iceberg, Delta Lake</td><td>Files, managed like tables</td><td>One place for reports and models</td><td>More parts to understand</td></tr>
+</table>
+<p class="foot">We compare them with real files in chapter 2.</p>
+
+</section>
+<section class="s " id="s-etl" hidden>
+<h2>Clean before loading, or after?</h2>
+<p class="lead"><b>E</b>xtract: take data from the source. <b>T</b>ransform: change it. <b>L</b>oad: write it into the warehouse.</p>
+<h3>ETL</h3>
+<div style="display:flex;gap:14px;align-items:stretch"><div class="panel" style="flex:1;padding:24px 26px"><p style="font-size:32px;font-weight:600">Source</p><p style="font-size:26px;margin-top:4px">Taxi app</p></div><svg style="width:44px;height:20px;align-self:center;flex:none" viewBox="0 0 44 20" aria-hidden="true"><path d="M0 10H36" stroke="#5F5F66" stroke-width="3"/><path d="M32 3l11 7-11 7z" fill="#5F5F66"/></svg><div class="panel blue" style="flex:1;padding:24px 26px"><p style="font-size:32px;font-weight:600">Transform server</p><p style="font-size:26px;margin-top:4px">Cleans the data</p></div><svg style="width:44px;height:20px;align-self:center;flex:none" viewBox="0 0 44 20" aria-hidden="true"><path d="M0 10H36" stroke="#5F5F66" stroke-width="3"/><path d="M32 3l11 7-11 7z" fill="#5F5F66"/></svg><div class="panel" style="flex:1;padding:24px 26px"><p style="font-size:32px;font-weight:600">Warehouse</p><p style="font-size:26px;margin-top:4px">Only clean data</p></div></div>
+<h3 style="margin-top:44px">ELT</h3>
+<div style="display:flex;gap:14px;align-items:stretch"><div class="panel" style="flex:1;padding:24px 26px"><p style="font-size:32px;font-weight:600">Source</p><p style="font-size:26px;margin-top:4px">Taxi app</p></div><svg style="width:44px;height:20px;align-self:center;flex:none" viewBox="0 0 44 20" aria-hidden="true"><path d="M0 10H36" stroke="#5F5F66" stroke-width="3"/><path d="M32 3l11 7-11 7z" fill="#5F5F66"/></svg><div class="panel" style="flex:1;padding:24px 26px"><p style="font-size:32px;font-weight:600">Warehouse, raw</p><p style="font-size:26px;margin-top:4px">Exact copy</p></div><svg style="width:44px;height:20px;align-self:center;flex:none" viewBox="0 0 44 20" aria-hidden="true"><path d="M0 10H36" stroke="#5F5F66" stroke-width="3"/><path d="M32 3l11 7-11 7z" fill="#5F5F66"/></svg><div class="panel blue" style="flex:1;padding:24px 26px"><p style="font-size:32px;font-weight:600">Warehouse, clean</p><p style="font-size:26px;margin-top:4px">Cleaned with SQL, inside the warehouse</p></div></div>
+<p class="foot">Blue: the place where we clean. We move only one letter, but the result can be very different.</p>
+
+</section>
+<section class="s " id="s-etl-try" hidden>
+<h2>What if the cleaning rule was wrong?</h2>
+<div class="hole" data-box="x-etl"></div>
+
+</section>
+<section class="s " id="s-etl-choose" hidden>
+<h2>How to choose between ETL and ELT</h2>
+<table><tr><th style="width:26%"></th><th style="width:37%">ETL</th><th style="width:37%">ELT</th></tr>
+<tr><td>Raw copy in the warehouse</td><td>No, unless we save it somewhere else</td><td>Yes</td></tr>
+<tr><td>If a rule was wrong</td><td>Extract again, if the source still has the data</td><td>Run the SQL again</td></tr>
+<tr><td>Private data</td><td>Removed before storage</td><td>Stored first, so we must control access</td></tr>
+<tr><td>Power needed</td><td>A separate server</td><td>The warehouse does the work</td></tr>
+<tr><td>Good example</td><td>Hospital data with patient names</td><td>Taxi trips in a cloud warehouse</td></tr>
+</table>
+<div class="panel blue" style="margin-top:36px"><p>The real lesson: <b>keep the raw data</b> when the law allows it. You will make mistakes, and you must be able to repair them.</p></div>
+
+</section>
+<section class="s " id="s-batch" hidden>
+<h2>How long can the data wait?</h2>
+<div class="cols" style="margin-top:34px;gap:28px">
+<div class="panel" style="flex:1;padding:44px"><h3 style="font-size:48px">Batch</h3><p style="font-size:36px;color:#5F5F66">like a bus</p><p style="margin-top:28px">Data waits, then we process it as a group.</p><p style="margin-top:18px">The job starts, works and stops.</p><p style="margin-top:18px">Example: copy all the trips of the day at 02:00.</p></div>
+<div class="panel blue" style="flex:1;padding:44px"><h3 style="font-size:48px">Streaming</h3><p style="font-size:36px;color:#5F5F66">like a taxi</p><p style="margin-top:28px">We process each event when it arrives.</p><p style="margin-top:18px">The job never stops.</p><p style="margin-top:18px">Example: show the position of each taxi on a live map.</p></div>
+</div>
+<p class="foot"><b>Micro-batch</b> is between the two: very small groups, every few seconds.</p>
+
+</section>
+<section class="s " id="s-batch-try" hidden>
+<h2>Change the bus timetable</h2>
+<div class="hole" data-box="x-batch"></div>
+
+</section>
+<section class="s " id="s-speed" hidden>
+<h2>“Fast” can mean three different things</h2>
+<div style="margin-top:34px"><div class="six"><div class="panel"><h3>Latency</h3><p>The time between an event and the moment we can use it.<br><br>Trip at 08:02, ready at 08:10: 8 minutes.</p></div>
+<div class="panel"><h3>Throughput</h3><p>How much data we process in a given time.<br><br>For example, 5,000 trips per second.</p></div>
+<div class="panel"><h3>Freshness</h3><p>The age of the newest data that the user sees.<br><br>At 09:00, the report stops at 08:50: 10 minutes.</p></div></div></div>
+<div class="panel" style="margin-top:36px"><p>A bus with 50 people has high throughput, but you wait for it. A taxi has low latency, but it carries few people.</p></div>
+<p class="foot">More freshness costs more. Pay for it only when it changes a decision.</p>
+
+</section>
+<section class="s " id="s-late" hidden>
+<h2>In streaming, data can arrive late</h2>
+<p class="lead">We count the trips that finished between 08:00 and 08:10.</p>
+<table><tr><th style="width:20%">Trip</th><th style="width:25%">Event time: it happened</th><th style="width:28%">Processing time: received</th><th style="width:27%">In the count at 08:10?</th></tr>
+<tr><td>A</td><td>08:02</td><td>08:02</td><td>Yes</td></tr>
+<tr><td>B</td><td>08:07</td><td>08:08</td><td>Yes</td></tr>
+<tr><td>C, in a tunnel</td><td>08:09</td><td>08:29</td><td><b>No, it is late</b></td></tr>
+</table>
+<div class="cols" style="margin-top:40px;gap:28px">
+<div class="panel" style="flex:1"><h3>Window</h3><p>A piece of time that we count together, such as 08:00 to 08:10.</p></div>
+<div class="panel blue" style="flex:1"><h3>Watermark</h3><p>A rule that says how long we wait for late data before we close a window.</p></div>
+</div>
+<p class="foot">Wait longer: a more complete result. Wait less: a faster result.</p>
+
+</section>
+<section class="s " id="s-batch-choose" hidden>
+<h2>Batch or streaming? Ask what the user will do</h2>
+<table><tr><th style="width:34%">Need</th><th style="width:18%">Choice</th><th style="width:48%">Why</th></tr>
+<tr><td>Monthly invoice</td><td>Batch</td><td>One calculation each month is enough</td></tr>
+<tr><td>Stop a stolen card</td><td>Streaming</td><td>We must decide during the payment</td></tr>
+<tr><td>Sales report, read on Monday</td><td>Batch</td><td>Fresher data does not change the decision</td></tr>
+<tr><td>Live map of taxis</td><td>Streaming</td><td>A position from one hour ago is useless</td></tr>
+<tr><td>Train a prediction model each week</td><td>Batch</td><td>The model needs a lot of history, not the last second</td></tr>
+</table>
+<p class="foot">Start with batch. Use streaming when fast data changes a decision.</p>
+
+</section>
+<section class="s " id="s-habits" hidden>
+<h2>Six habits support every stage</h2>
+<table><tr><th style="width:42%">The problem</th><th style="width:24%">The missing habit</th><th style="width:34%">What to do</th></tr>
+<tr><td>A former employee can still read customer data</td><td>Security</td><td>Give only the access that people need</td></tr>
+<tr><td>Two reports show two numbers for “revenue”</td><td>Data management</td><td>One definition and one owner</td></tr>
+<tr><td>It failed on Friday, nobody knew until Monday</td><td>DataOps</td><td>Watch the pipeline and send alerts</td></tr>
+<tr><td>One new source means we rebuild everything</td><td>Data architecture</td><td>A simple design that can change</td></tr>
+<tr><td>The report ran before the data arrived</td><td>Orchestration</td><td>The right order, at the right time</td></tr>
+<tr><td>A change broke it, and we cannot go back</td><td>Software engineering</td><td>Git, tests and code review</td></tr>
+</table>
+<p class="foot">A simple pipeline with good habits is better than a complicated one that nobody can repair.</p>
+
+</section>
+<section class="s " id="s-dag" hidden>
+<h2>Orchestration: each task waits for the one before</h2>
+<p class="lead">We draw the tasks as a DAG: a directed acyclic graph.</p>
+<div style="position:relative;width:1664px;height:330px"><p style="position:absolute;left:0px;top:0px;width:300px;height:110px;align-content:center;text-align:center;font-size:30px;font-weight:600;background:#F0F0F3;border-radius:14px">Copy trips</p><p style="position:absolute;left:0px;top:200px;width:300px;height:110px;align-content:center;text-align:center;font-size:30px;font-weight:600;background:#F0F0F3;border-radius:14px">Copy zones</p><p style="position:absolute;left:455px;top:100px;width:300px;height:110px;align-content:center;text-align:center;font-size:30px;font-weight:600;background:#E1EDFA;border-radius:14px">Build clean table</p><p style="position:absolute;left:910px;top:100px;width:300px;height:110px;align-content:center;text-align:center;font-size:30px;font-weight:600;background:#F0F0F3;border-radius:14px">Test the data</p><p style="position:absolute;left:1364px;top:100px;width:300px;height:110px;align-content:center;text-align:center;font-size:30px;font-weight:600;background:#F0F0F3;border-radius:14px">Update report</p><svg style="position:absolute;left:0;top:0;overflow:visible" width="1664" height="330" aria-hidden="true"><path d="M300 55L455 140" stroke="#5F5F66" stroke-width="3" marker-end="url(#ar)"/></svg><svg style="position:absolute;left:0;top:0;overflow:visible" width="1664" height="330" aria-hidden="true"><path d="M300 255L455 170" stroke="#5F5F66" stroke-width="3" marker-end="url(#ar)"/></svg><svg style="position:absolute;left:0;top:0;overflow:visible" width="1664" height="330" aria-hidden="true"><path d="M755 155L910 155" stroke="#5F5F66" stroke-width="3" marker-end="url(#ar)"/></svg><svg style="position:absolute;left:0;top:0;overflow:visible" width="1664" height="330" aria-hidden="true"><path d="M1210 155L1364 155" stroke="#5F5F66" stroke-width="3" marker-end="url(#ar)"/></svg></div>
+<div class="six" style="margin-top:30px"><div class="panel"><h3>Directed</h3><p>Each arrow has one direction.</p></div><div class="panel"><h3>Acyclic</h3><p>No circle. We never come back to the same task.</p></div><div class="panel"><h3>Graph</h3><p>Tasks, and the links between them.</p></div></div>
+<p class="foot">If the test fails, the report does not change. An old correct number is better than a new wrong one.</p>
+
+</section>
+<section class="s " id="s-case" hidden>
+<h2>Your turn: a bakery company with 12 shops</h2>
+<div class="hole" data-box="x-case"></div>
+
+</section>
+<section class="s " id="s-quiz-a" hidden>
+<h2>Quiz: answer in the chat</h2><div class="rows" style="margin-top:20px;gap:26px"><div class="panel" style="padding:28px 36px"><h3>1. A program copies new files from a website every night. Which stage is this?</h3><p>Storage, ingestion or serving</p><p class="fragment" style="margin-top:12px;font-weight:600;color:#0062C4">Ingestion: it brings data from a source into our system.</p></div><div class="panel" style="padding:28px 36px"><h3>2. A customer pays for one trip. Which system saves the payment?</h3><p>OLTP or OLAP</p><p class="fragment" style="margin-top:12px;font-weight:600;color:#0062C4">OLTP: one small, fast write that runs the business.</p></div><div class="panel" style="padding:28px 36px"><h3>3. A job runs twice and creates duplicates. Which quality is missing?</h3><p>Idempotency, latency or throughput</p><p class="fragment" style="margin-top:12px;font-weight:600;color:#0062C4">Idempotency: the second run must not change the result.</p></div></div>
+
+</section>
+<section class="s dark" id="s-recap" hidden>
+<h2 style="font-size:68px">Remember five sentences</h2>
+<ol style="margin-top:44px;width:1560px">
+<li style="font-size:40px;margin-bottom:52px">Data moves through generation, ingestion, storage, transformation and serving.</li>
+<li style="font-size:40px;margin-bottom:52px">OLTP runs the business. OLAP helps us understand it.</li>
+<li style="font-size:40px;margin-bottom:52px">Keep the raw data, so you can correct a mistake.</li>
+<li style="font-size:40px;margin-bottom:52px">Start with batch. Use streaming when fast data changes a decision.</li>
+<li style="font-size:40px;margin-bottom:52px">Start from the need, not from the tool.</li>
+</ol>
+
+</section>
+<section class="s " id="s-glossary" hidden>
+<h2>Words to know for the exam</h2>
+<div class="cols" style="margin-top:14px;gap:56px"><div class="col"><p style="font-size:31px;margin-bottom:26px"><b>Source system:</b> the place where data is created</p><p style="font-size:31px;margin-bottom:26px"><b>Schema:</b> the columns of a table and their types</p><p style="font-size:31px;margin-bottom:26px"><b>Ingestion:</b> bringing data into our system</p><p style="font-size:31px;margin-bottom:26px"><b>Full load:</b> copying everything each time</p><p style="font-size:31px;margin-bottom:26px"><b>Incremental load:</b> copying only what is new</p><p style="font-size:31px;margin-bottom:26px"><b>Idempotent:</b> same result after one run or many</p><p style="font-size:31px;margin-bottom:26px"><b>Raw, clean, report:</b> the three storage layers</p><p style="font-size:31px;margin-bottom:26px"><b>Data mart:</b> tables prepared for one team</p><p style="font-size:31px;margin-bottom:26px"><b>Transaction:</b> operations that succeed together</p></div><div class="col"><p style="font-size:31px;margin-bottom:26px"><b>OLTP, OLAP:</b> running the business, analysing it</p><p style="font-size:31px;margin-bottom:26px"><b>Data warehouse:</b> a database made for analysis</p><p style="font-size:31px;margin-bottom:26px"><b>Data lake:</b> cheap storage for any file</p><p style="font-size:31px;margin-bottom:26px"><b>ETL, ELT:</b> cleaning before or after loading</p><p style="font-size:31px;margin-bottom:26px"><b>Latency:</b> time from an event to its use</p><p style="font-size:31px;margin-bottom:26px"><b>Throughput:</b> data processed in a given time</p><p style="font-size:31px;margin-bottom:26px"><b>Event time:</b> when it really happened</p><p style="font-size:31px;margin-bottom:26px"><b>Watermark:</b> how long we wait for late data</p><p style="font-size:31px;margin-bottom:26px"><b>DAG:</b> tasks in order, with no circle</p></div></div>
+
+</section>
+<section class="s " id="s-lab" hidden>
+<h2>Practical work 1: from two files to one report</h2>
+<p class="lead">Assisted by generative AI programming tools. 2 hours, alone. To send at the end.</p>
+<table><tr><th style="width:10%">Part</th><th style="width:16%">AI</th><th style="width:14%">Time</th><th style="width:60%">What you do</th></tr>
+<tr><td>0</td><td>without</td><td>12 min</td><td>Start PostgreSQL, and test the database</td></tr>
+<tr><td>1</td><td>without</td><td>13 min</td><td>Find the problems in the two source files, by eye</td></tr>
+<tr><td>2</td><td><b>with</b></td><td>15 min</td><td>Load the first file. Two runs, no duplicate</td></tr>
+<tr><td>3</td><td>without</td><td>6 min</td><td>Break the load on purpose, and explain</td></tr>
+<tr><td>4</td><td><b>with</b></td><td>14 min</td><td>Load the second file: its columns are different</td></tr>
+<tr><td>5</td><td><b>with</b></td><td>27 min</td><td>Clean the data, and keep the rejected rows</td></tr>
+<tr><td>6</td><td><b>with</b></td><td>14 min</td><td>Build the report, then change a rule</td></tr>
+<tr><td>7</td><td>without</td><td>8 min</td><td>Explain two lines of your code, in your own words</td></tr>
+<tr><td>8</td><td>without</td><td>11 min</td><td>Find the mistakes of an AI, conclude, hand in</td></tr>
+</table>
+<p class="foot"><b>To send:</b> PW1_NAME.zip, with pw1.sql, answers.md and ai_log.md.</p>
+
+</section>
+<div id="live"><div class="box" id="x-rows" hidden><p>A manager asks: "What is the average fare?" Untick the rows that should not count.</p>
+<style>#dirty input{width:22px;height:22px;accent-color:#0064d2;display:block;margin:auto}#dirty td:first-child{width:44px;padding:0}#dirty label{display:grid;place-items:center;height:40px}#dirty tr.off td:not(:first-child){color:var(--soft);text-decoration:line-through}#dirty td:last-child,#dirty th:last-child,#dirty td:nth-child(4),#dirty th:nth-child(4){text-align:right}.big{font-size:40px;font-weight:700;letter-spacing:-.02em;line-height:1.1;display:block}@media(max-width:600px){#dirty{font-size:15px}#dirty td,#dirty th{padding-inline:4px}}</style>
+<div class="two"><table id="dirty"></table><div><span class="soft">Average fare</span><span class="big" id="avg"></span><p aria-live="polite" class="say" id="dsay"></p><button id="dreset">Reset</button></div></div></div>
+<div class="box" id="x-stages" hidden><p class="soft">Blue rows are new or changed.</p><div id="line"></div>
+<div class="two"><div aria-live="polite" id="stext"></div><table id="rec"></table></div>
+<div class="row" style="margin:16px 0 0"><button id="sback">Back</button><button class="go" id="snext">Next stage</button></div></div>
+<div class="box" id="x-blocks" hidden><p>One outlined box is one block on disk. The database must open a full block, even if it needs only one value.</p>
+<div class="row"><div><span class="lab">Question</span><div class="seg"><button aria-pressed="true" data-q="one">Show trip 103</button><button aria-pressed="false" data-q="avg">Average fare</button></div></div>
+<div><span class="lab">Stored</span><div class="seg"><button aria-pressed="true" data-s="r">By row</button><button aria-pressed="false" data-s="c">By column</button></div></div></div>
+<div id="grid"></div><p aria-live="polite" class="say" id="gsay"></p><small>Simple model with five rows. Real databases use bigger blocks and indexes.</small></div>
+<div class="box" id="x-etl" hidden><p>Click the steps in order. Then change to the other method and compare.</p>
+<div class="row"><div class="seg"><button aria-pressed="true" data-e="etl">ETL</button><button aria-pressed="false" data-e="elt">ELT</button></div></div>
+<div class="row"><button data-k="1">1. Run the pipeline</button><button data-k="2">2. Source deletes old data</button><button data-k="3">3. Fix the rule, run again</button></div>
+<div id="pipe"></div><p aria-live="polite" class="say" id="esay"></p></div>
+<div class="box" id="x-batch" hidden><p>Each circle is a finished trip. Empty: still waiting. Blue: ready to use. Red line: a batch run.</p>
+<div class="row"><div><span class="lab">Batch every</span><div class="seg"><button aria-pressed="false" data-b="5">5 min</button><button aria-pressed="true" data-b="10">10 min</button><button aria-pressed="false" data-b="15">15 min</button><button aria-pressed="false" data-b="30">30 min</button></div></div></div>
+<div class="lane" id="lb"><b>Batch</b></div><div class="lane" id="ls"><b>Streaming</b></div>
+<label for="clock">Clock: <b id="tm"></b></label><input id="clock" max="30" min="0" step=".1" type="range" value="17"/>
+<div class="row" style="margin:6px 0 0"><button class="go" id="bplay">Play</button><span id="now"></span></div>
+<p aria-live="polite" class="say" id="bsay"></p><small>Example data. We do not count processing time.</small></div>
+<div class="box" id="x-case" hidden><span class="lab">The need</span><div class="seg" style="margin-bottom:18px"><button aria-pressed="true" data-n="0">A sales report every morning</button><button aria-pressed="false" data-n="1">Block a stolen card during payment</button></div><div id="case"></div></div>
+</div></div><button id="enl" hidden>Enlarge</button></div><div id="say" hidden></div></div>
+<div id="big" hidden><button id="shut">Back to the slide</button></div>
+<script>
+{
+const NOTES=Array(35).fill([]);
+const TITLES=["The data engineering lifecycle", "After this hour, you can answer six questions", "What is our average fare?", "Which rows should not count?", "Four words that we use in every class", "“Good data” means six different things", "Data comes in three shapes", "Four jobs around the same data", "The data engineering lifecycle has five stages", "Follow trip 103 through the five stages", "Generation: we do not control the source", "Ingestion: three choices to make", "A good job can run twice and give the same result", "Storage: keep three layers, not one table", "Transformation: turn codes into meaning", "Serving: data has value only when someone uses it", "OLTP runs the business. OLAP helps us understand it.", "A transaction is all or nothing", "How many blocks must the database read?", "Four places where data can live", "Clean before loading, or after?", "What if the cleaning rule was wrong?", "How to choose between ETL and ELT", "How long can the data wait?", "Change the bus timetable", "“Fast” can mean three different things", "In streaming, data can arrive late", "Batch or streaming? Ask what the user will do", "Six habits support every stage", "Orchestration: each task waits for the one before", "Your turn: a bakery company with 12 shops", "Quiz: answer in the chat", "Remember five sentences", "Words to know for the exam", "Practical work 1: from two files to one report"];
+const PARTS=[["Why data engineering exists", 0, 14, 0], ["Who does what", 14, 17, 7], ["The five stages of the lifecycle", 17, 31, 8], ["OLTP, OLAP and where data lives", 31, 40, 16], ["ETL and ELT", 40, 46, 20], ["Batch and streaming", 46, 53, 23], ["Habits that support every stage", 53, 57, 28], ["Design a system together", 57, 61, 30], ["Quiz, recap and practical work", 61, 67, 31]];
+const TIMES=[1.71, 1.37, 1.51, 3.33, 2.23, 2.57, 1.51, 2.56, 1.96, 1.52, 1.67, 2.15, 2.17, 1.88, 1.59, 1.09, 2.67, 1.61, 3.58, 1.57, 0.57, 3.59, 1.28, 0.69, 1.97, 1.3, 2.32, 1.49, 1.42, 1.97, 4.18, 1.39, 1.08, 0.75, 2.92];
+const PACE=i=>`<p class="ans">About ${Math.max(1,Math.round(TIMES[i]))} min. Finish this slide at minute ${Math.round(TIMES.slice(0,i+1).reduce((a,b)=>a+b,0))}.</p>`;
+
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const press=(k,v)=>$$(`[data-${k}]`).forEach(b=>b.setAttribute('aria-pressed',b.dataset[k]===String(v)));
+{
+// 1. Bad rows
+const D=[[101,'Upper East Side',12,12],[102,'JFK Airport',42,52],[103,'Midtown',22,18.5],[103,'Midtown',22,18.5],[104,'Midtown',10,11.5],[105,'Upper East Side',0,-4],[106,'Midtown',18,15]];
+const dirty=()=>{const on=$$('#dirty input').map(x=>x.checked),k=D.filter((d,i)=>on[i]);$$('#dirty tr').slice(1).forEach((r,i)=>r.classList.toggle('off',!on[i]));
+$('#avg').textContent=k.length?'$'+(k.reduce((a,d)=>a+d[3],0)/k.length).toFixed(2):'No data';
+const dup=on[2]&&on[3],none=!on[2]&&!on[3],m=!k.length?'Keep at least one row.':none?'You removed both copies of trip 103. The trip is real, so keep one.':!on[1]?'Trip 102 is expensive, but it is real: 42 minutes to the airport. Keep it.':(!on[0]||!on[4]||!on[6])?'You removed a good trip. Look at the minutes and the fare again.':dup&&on[5]?'Two problems are hiding here.':dup?'Good. One more problem: look for a trip that appears twice.':on[5]?'Good. One more problem: look for an impossible fare.':'Correct. The same question now has a different answer: $21.80, not $17.64.';$('#dsay').textContent=m};
+const dreset=()=>{$('#dirty').innerHTML='<tr><th>Use</th><th>Trip</th><th>Zone</th><th>Min</th><th>Fare</th></tr>'+D.map((d,i)=>`<tr><td><label><input type="checkbox" id="d${i}" checked aria-label="Use row ${i+1}, trip ${d[0]}"></label></td><td>${d[0]}</td><td>${d[1]}</td><td>${d[2]}</td><td>${d[3].toFixed(2)}</td></tr>`).join('');$$('#dirty input').forEach(x=>x.onchange=dirty);dirty()};
+$('#dreset').onclick=dreset;dreset();
+
+// 3. Stages
+const b5=[['trip_id','103'],['pickup','08:05'],['dropoff','08:27'],['zone_id','161'],['fare','18.50']];
+const S=[['Generation','A source system creates the data. Here, the taxi app writes one record when the trip ends.','The source team can change the format without telling us.','How much data? How often? Who owns it?','In the taxi app',b5,[]],
+['Ingestion','We copy the data from the source into our system. We add the time of the copy.','The copy stops halfway. We run it again and get duplicates.','How fresh must it be? What if it fails?','In our system',[...b5,['loaded_at','09:00']],[5]],
+['Storage','We save the data, exactly as it came. This raw copy is our safety.','It becomes too big, too slow or too expensive.','Who reads it? How long do we keep it?','In the table raw.trips',[...b5,['loaded_at','09:00']],[]],
+['Transformation','We clean the data and add meaning. The number 161 becomes "Midtown". We calculate the minutes.','A rule is wrong, and good data disappears.','What does "correct" mean for the business?','In the table clean.trips',[['trip_id','103'],['pickup','08:05'],['zone','Midtown'],['minutes','22'],['fare','18.50']],[2,3]],
+['Serving','We give the data to people or programs. Trip 103 is now part of an answer.','Nobody uses the report, or nobody trusts it.','Who uses it, and for which decision?','In the report',[['zone','Midtown'],['trips','3'],['average_fare','15.00']],[1,2]]];let si=0;
+$('#line').innerHTML='<span id="ball"></span>'+S.map((s,i)=>`<button data-i="${i}" aria-label="${s[0]}">${s[0]}</button>`).join('');
+const stage=i=>{si=Math.max(0,Math.min(4,i));const s=S[si];$('#ball').style.left=10+si*20+'%';$$('#line button').forEach((b,j)=>b.setAttribute('aria-pressed',j===si));$('#stext').innerHTML=`<h2 style="font-size:25px">${s[0]}</h2><p>${s[1]}</p><p><b>What can go wrong?</b> ${s[2]}</p><p><b>Always ask:</b> ${s[3]}</p>`;$('#rec').innerHTML=`<caption>${s[4]}</caption>`+s[5].map((r,j)=>`<tr class="${s[6].includes(j)?'new':''}"><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');$('#sback').disabled=!si;$('#snext').disabled=si===4};
+$$('#line button').forEach((b,i)=>b.onclick=()=>stage(i));$('#sback').onclick=()=>stage(si-1);$('#snext').onclick=()=>stage(si+1);stage(0);
+
+// 4. Blocks
+const T=[['101','08:01','08:13','237','12.00'],['102','08:03','08:45','132','52.00'],['103','08:05','08:27','161','18.50'],['104','08:09','08:19','161','11.50'],['106','08:20','08:38','161','15.00']];let q='one',st='r',gt=[];
+const grid=()=>{gt.forEach(clearTimeout);gt=[];const g=$('#grid');g.className=st;press('q',q);press('s',st);g.innerHTML=['trip','start','end','zone','fare'].map(h=>`<span class="h">${h}</span>`).join('')+T.map((r,i)=>r.map((c,j)=>`<span class="d r${i} c${j}">${c}</span>`).join('')).join('');
+const all=[0,1,2,3,4],bl=q==='one'?(st==='r'?[2]:all):(st==='r'?all:[4]);$('#gsay').textContent='Reading...';
+bl.forEach((b,n)=>gt.push(setTimeout(()=>{g.querySelectorAll('.'+st+b).forEach(c=>c.classList.add('on'));$('#gsay').textContent=`Blocks read: ${n+1}`},calm?0:500+n*600)));
+gt.push(setTimeout(()=>{g.querySelectorAll(q==='one'?'.r2':'.c4').forEach(c=>c.classList.add('need'));$('#gsay').textContent={oner:'1 block read. All the values of trip 103 are together.',onec:'5 blocks read. The trip is cut into five pieces.',avgr:'5 blocks read. We need only the fares, but we open every row.',avgc:'1 block read. All the fares are together. The average is $21.80.'}[q+st]},calm?0:700+bl.length*600))};
+$$('[data-q]').forEach(b=>b.onclick=()=>{q=b.dataset.q;grid()});$$('[data-s]').forEach(b=>b.onclick=()=>{st=b.dataset.s;grid()});grid();
+
+// 5. ETL and ELT
+const F=[[101,12,'12.00'],[103,22,'18.50'],[104,10,'11.50'],[105,0,'-4.00']];let me='etl',k=0;
+const li=(a,c='')=>a.length?a.map(f=>`<i class="${c}"><span>${f[0]}</span><span>${f[1]} min</span><span>$${f[2]}</span></i>`).join('').replace(/\$-/g,'-$'):'<em>Empty</em>';
+const pipe=()=>{press('e',me);const src=k>=2?[]:F,bad=F.filter(f=>f[1]>=15),good=F.filter(f=>+f[2]>0),elt=me==='elt';
+const mid=elt?(k?li(F):li([])):(k===1?'<em>Used, then thrown away</em>':'<em>Nothing is kept here</em>'),cl=!k?[]:k<3||!elt?bad:good;
+$('#pipe').innerHTML=`<div><h2>Source</h2><p class="soft">Taxi app</p>${li(src)}</div><div><h2>${elt?'Warehouse: raw':'Transform server'}</h2><p class="soft">${elt?'Exact copy':'Temporary data'}</p>${mid}</div><div><h2>${elt?'Warehouse: clean':'Warehouse'}</h2><p class="soft">Rule: ${k<3?'keep trips of 15 minutes or more':'keep fares above zero'}</p>${li(cl,'k')}</div>`;
+$('#esay').textContent=[elt?'ELT: we load the raw data first, then clean it inside the warehouse.':'ETL: we clean the data on another server, then load only the result.','Only trip 103 is in the clean data. The rule is bad: it also removed two real short trips, 101 and 104.','This is normal. Many apps keep old data for a short time only.',elt?'We read the raw copy again. Trips 101 and 104 are back. Only the bad fare stays out.':'The rule is correct now, but the source is empty and we kept no raw copy. Trips 101 and 104 are lost.'][k];
+$$('[data-k]').forEach(b=>{const n=+b.dataset.k;b.disabled=n!==k+1;b.className=n===k+1?'go':''})};
+$$('[data-e]').forEach(b=>b.onclick=()=>{me=b.dataset.e;k=0;pipe()});$$('[data-k]').forEach(b=>b.onclick=()=>{k=+b.dataset.k;pipe()});pipe();
+
+// 6. Batch
+const E=[2,5,9,14,17,22,26],pc=t=>t/30*100;let iv=10,raf=0;
+const lanes=()=>{press('b',iv);const dots=E.map(t=>`<i style="left:${pc(t)}%"></i>`).join('')+'<s></s>';let runs='';for(let t=iv;t<=30;t+=iv)runs+=`<u style="left:${pc(t)}%"></u>`;$('#lb').innerHTML='<b>Batch</b>'+runs+dots;$('#ls').innerHTML='<b>Streaming</b>'+dots;
+const w=E.reduce((a,e)=>a+Math.ceil(e/iv)*iv-e,0)/E.length;$('#bsay').textContent=`Batch every ${iv} minutes: ${30/iv} run${iv===30?'':'s'} in 30 minutes, and a trip waits ${w.toFixed(1)} minutes on average.`;tick()};
+const tick=()=>{const t=+$('#clock').value;let a=0,n=0;const lb=$$('#lb i'),ls=$$('#ls i');E.forEach((e,i)=>{const due=t>=Math.ceil(e/iv)*iv,here=t>=e;lb[i].className=(here?'in ':'')+(due?'ok':'');ls[i].className=here?'in ok':'';a+=due;n+=here});$$('.lane s').forEach(x=>x.style.left=pc(t)+'%');$('#tm').textContent='08:'+String(Math.floor(t)).padStart(2,'0');$('#now').textContent=`Ready now: batch ${a} of ${n}, streaming ${n} of ${n}`};
+const halt=()=>{cancelAnimationFrame(raf);raf=0;$('#bplay').textContent='Play'};
+$$('[data-b]').forEach(b=>b.onclick=()=>{iv=+b.dataset.b;lanes()});$('#clock').oninput=()=>{halt();tick()};
+$('#bplay').onclick=()=>{if(raf)return halt();const c=$('#clock');let v=+c.value>=30?0:+c.value,l=performance.now();$('#bplay').textContent='Pause';const f=n=>{v=Math.min(30,v+(n-l)/1000*2);l=n;c.value=v;tick();v<30?raf=requestAnimationFrame(f):halt()};raf=requestAnimationFrame(f)};lanes();
+
+// 8. Case
+const C=[['How do we collect the sales?',['One batch each night','Streaming'],[[1,'Good. The manager reads the report once a day.'],[0,'It works, but it costs more and gives no benefit for a morning report.']],[[0,'Too late. The payment is finished hours before.'],[1,'Good. We must decide while the customer waits.']]],
+['Where do we do the main work?',['In the payment database','In a separate warehouse','In a fast system for live events'],[[0,'Risky. A big report can make payments slow.'],[1,'Good. Reports do not disturb the shops.'],[0,'Not needed. Nothing here is live.']],[[0,'Risky. Extra work can make every payment slow.'],[0,'Too slow for one decision during a payment. It is useful later, to study old fraud.'],[1,'Good. It checks one payment at a time, very fast.']]],
+['Do we keep the raw data?',['Yes, with limited access','No, only the clean data'],[[1,'Good. We can correct a rule later.'],[0,'Dangerous. If a rule is wrong, old sales are lost.']],[[1,'Good, but remove or protect card numbers first. That step is a reason to use ETL.'],[0,'Then we cannot study past fraud or correct a rule.']]]];let need=0,ch=[null,null,null];
+const kase=()=>{press('n',need);$('#case').innerHTML=C.map((c,i)=>`<div><h2>${c[0]}</h2><div class="row" style="margin:8px 0 0;gap:8px">${c[1].map((a,j)=>`<button data-c="${i}${j}" class="${ch[i]===j?'go':''}">${a}</button>`).join('')}</div><p>${ch[i]===null?'':c[2+need][ch[i]][1]}</p></div>`).join('');$$('[data-c]').forEach(b=>b.onclick=()=>{const v=b.dataset.c;ch[+v[0]]=+v[1];kase();$(`[data-c="${v}"]`).focus()})};
+$$('[data-n]').forEach(b=>b.onclick=()=>{need=+b.dataset.n;ch=[null,null,null];kase()});kase();
+
+
+}
+// Slides
+const S=$$('.s'),esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;');let cur=0,box=null,win=null,ms=0,t0=0;
+S.forEach((s,i)=>s.dataset.n=i+1);
+PARTS.forEach((p,j)=>{const e=PARTS[j+1]?PARTS[j+1][3]:TIMES.length,q=k=>Math.round(TIMES.slice(0,k).reduce((a,b)=>a+b,0));p[1]=q(p[3]);p[2]=q(e)});
+const partOf=i=>PARTS.findLastIndex(p=>p[3]<=i);
+$('#jump').innerHTML=PARTS.map((p,j)=>`<optgroup label="${esc(p[0])}, minute ${p[1]} to ${p[2]}">`+TITLES.map((t,i)=>partOf(i)===j?`<option value="${i}">${i+1}. ${esc(t)}</option>`:'').join('')+'</optgroup>').join('');
+const size=()=>{const v=$('#view'),k=Math.min(v.clientWidth/1920,v.clientHeight/1080);$('#stage').style.transform=`scale(${k}) translate(-50%,-50%)`};
+const fit=()=>{if(!box||!$('#big').hidden)return;let z=1.66;for(let n=0;n<8;n++){box.style.zoom=z;const h=box.offsetHeight*(box.currentCSSZoom?1:1);const real=box.getBoundingClientRect().height/($('#stage').getBoundingClientRect().height/1080);if(real<=796)break;z*=Math.max(.85,790/real)}};
+const TAG={'[On screen]':'do|On screen','[Ask]':'ask|Ask the chat','[Think]':'ask|Ask, count to five, then answer yourself','[Expected answer]':'ans|Answer','[Pause]':'ans|Pause'};
+const speech=i=>`<h2>${i+1}. ${esc(TITLES[i])}</h2>`+PACE(i)+NOTES[i].map(l=>{const k=Object.keys(TAG).find(k=>l.startsWith(k));if(!k)return `<p>${esc(l)}</p>`;const [c,n]=TAG[k].split('|');return `<p class="${c}"><b>${n}</b> ${esc(l.slice(k.length+1))}</p>`}).join('')+(i<S.length-1?`<p class="nx">Next: ${esc(TITLES[i+1])}</p>`:'');
+const SC=`.tm{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid #d8d8dd;color:#5f5f66;font-size:16px}.tm b{font-size:22px;color:#1d1d1f;font-variant-numeric:tabular-nums}.tx h2{font-size:19px;line-height:1.3;margin:0 0 14px;color:#5f5f66;font-weight:600}.tx p{font-size:20px;line-height:1.5;margin:0 0 14px}.tx .do{background:#e1edfa;border-radius:8px;padding:8px 12px;font-size:18px}.tx .ask{font-weight:600}.tx .ask b,.tx .do b{color:#0055ab}.tx .ans,.tx .nx{color:#5f5f66;font-size:18px}.tx .nx{border-top:1px solid #d8d8dd;padding-top:12px}`;
+document.head.append(Object.assign(document.createElement('style'),{textContent:SC}));
+const pane='<div class="tm"><b class="ck">00:00</b><span class="at"></span><button class="st">Start timer</button><button class="rs">Reset</button></div><div class="tx"></div>';
+const docs=()=>[$('#say'),win&&!win.closed?win.document.body:null].filter(Boolean);
+const clock=()=>{const s=Math.floor((ms+(t0?Date.now()-t0:0))/1000),p=PARTS[partOf(cur)];docs().forEach(d=>{d.querySelector('.ck').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');d.querySelector('.at').textContent=`${p[0]}: minute ${p[1]} to ${p[2]}`;d.querySelector('.st').textContent=t0?'Pause':'Start timer'})};
+const wire=d=>{d.querySelector('.st').onclick=()=>{if(t0){ms+=Date.now()-t0;t0=0}else t0=Date.now();clock()};d.querySelector('.rs').onclick=()=>{ms=0;t0=0;clock()}};
+$('#say').innerHTML=pane;wire($('#say'));setInterval(()=>t0&&clock(),500);
+const tell=()=>{docs().forEach(d=>{d.querySelector('.tx').innerHTML=speech(cur);(d===$('#say')?d:d.ownerDocument.documentElement).scrollTop=0});clock()};
+const shut=()=>{if($('#big').hidden)return;$('#live').append(box);$('#big').hidden=true;fit()};
+const go=(i,all)=>{shut();cur=Math.max(0,Math.min(S.length-1,i));S.forEach((s,j)=>s.hidden=j!==cur);S[cur].querySelectorAll('.fragment').forEach(f=>f.classList.toggle('visible',!!all));
+const h=S[cur].querySelector('.hole');$$('.box').forEach(b=>b.hidden=true);box=h?$('#'+h.dataset.box):null;$('#live').hidden=!box;$('#enl').hidden=!box;if(box){box.hidden=false;fit()}
+$('#jump').value=cur;$('#cnt').textContent=`${cur+1} / ${S.length}`;$('#prev').disabled=!cur;$('#next').disabled=cur===S.length-1&&!S[cur].querySelector('.fragment:not(.visible)');tell()};
+const next=()=>{const f=S[cur].querySelector('.fragment:not(.visible)');if(f)f.classList.add('visible');else if(cur<S.length-1)go(cur+1)};
+const prev=()=>{const f=[...S[cur].querySelectorAll('.fragment.visible')].pop();if(f)f.classList.remove('visible');else if(cur)go(cur-1,true)};
+const talk=()=>{const o=$('#say').hidden;$('#say').hidden=!o;document.body.classList.toggle('talk',o);$('#talk').className=o?'go':'';size();fit()};
+const full=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>{})};
+document.addEventListener('fullscreenchange',()=>{document.body.classList.toggle('full',!!document.fullscreenElement);size();fit()});
+const keys=e=>{if(/^(SELECT|INPUT)$/.test(e.target.tagName)||e.metaKey||e.ctrlKey||e.altKey)return;const k=e.key;if(k===' '&&e.target.tagName==='BUTTON')return;if(['ArrowRight','PageDown',' '].includes(k)){e.preventDefault();next()}else if(['ArrowLeft','PageUp'].includes(k)){e.preventDefault();prev()}else if(k==='f'||k==='F')full()};
+addEventListener('keydown',keys);
+$('#win').onclick=()=>{win=window.open('','speech','width=760,height=860');if(!win){win=null;if($('#say').hidden)talk();return}
+win.document.title='Speech, chapter 1';win.document.head.innerHTML='<meta charset="utf-8"><style>body{margin:0;padding:18px 26px 50px;font:17px/1.5 -apple-system,BlinkMacSystemFont,SF Pro Text,Inter,Helvetica Neue,Segoe UI,Arial,sans-serif;color:#1d1d1f;background:#fff}button{font:inherit;font-weight:500;border:0;border-radius:8px;background:#e6e6ea;padding:7px 14px;min-height:40px;cursor:pointer}.mv{position:fixed;right:20px;bottom:16px;display:flex;gap:8px}'+SC+'.tx p{font-size:23px}</style>';
+win.document.body.innerHTML=pane+'<div class="mv"><button class="pv">Previous</button><button class="nt">Next</button></div>';wire(win.document.body);win.document.querySelector('.pv').onclick=prev;win.document.querySelector('.nt').onclick=next;win.addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' ','ArrowLeft','PageUp'].includes(e.key))keys(e)});tell()};
+$('#jump').onchange=e=>{go(+e.target.value);e.target.blur()};$('#prev').onclick=prev;$('#next').onclick=next;$('#talk').onclick=talk;$('#fs').onclick=full;
+$('#enl').onclick=()=>{box.style.zoom='';$('#big').append(box);$('#big').hidden=false};$('#shut').onclick=shut;
+addEventListener('resize',()=>{size();fit()});size();go(0);
+}
+</script></body></html>
