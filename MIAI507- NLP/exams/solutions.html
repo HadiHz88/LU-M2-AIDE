@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NLP exam solutions</title>
+<meta name="claude:search" content="Worked solutions to three past Natural Language Processing exams (2023-24, 2024-25, 2025-26): multiple-choice answer keys with reasons, short answers, and step-by-step calculations for self-attention, CNN text classification, TF-IDF, Word2Vec, regex and LoRA. Black and white study sheet with a mint formula panel and rendered math. Also an exam answer key, revision notes or worked-solutions handout.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#111,#f2f2f2);--mute:light-dark(#555,#a8a8a8);--rule:light-dark(#e2e2e2,#262626);--mint:#b8f5d0;--field:light-dark(#b8f5d0,#000);--fink:light-dark(#0b1a12,#b8f5d0);--chip:light-dark(#b8f5d0,#173a27);--chipink:light-dark(#0b1a12,#b8f5d0);--soft:light-dark(#f6f6f6,#0e0e0e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.08;margin:0}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(28px,3.6vw,40px);padding-top:8px}
+h3{font-size:22px;margin:40px 0 10px}
+p{max-width:72ch}
+a{color:inherit}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:0;border-bottom:1px solid var(--rule)}
+header .t{padding:clamp(28px,5vw,64px) max(5vw,16px);display:flex;flex-direction:column;gap:18px;justify-content:center}
+header .t p{color:var(--mute);margin:0}
+.field{background:var(--field);color:var(--fink);padding:clamp(24px,4vw,48px) max(4vw,16px);border-left:1px solid var(--rule)}
+.field h2{font-size:24px;margin-bottom:14px}
+.field dl{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:0}
+.field dt{font-weight:600;font-size:14px}
+.field dd{margin:0;overflow-x:auto;padding-bottom:2px}
+.stats{display:flex;flex-wrap:wrap;gap:22px}
+.stats div{display:flex;flex-direction:column}
+.stats b{font:700 30px/1 "Space Grotesk",sans-serif}
+.stats span{font-size:14px;color:var(--mute)}
+nav{position:static;background:var(--bg);border-bottom:1px solid var(--rule);z-index:5}
+@media(min-width:900px){nav{position:sticky;top:0}}
+nav .scroll{display:flex;gap:8px;padding:10px max(5vw,16px);max-width:1240px;margin:0 auto}
+nav a{flex:none;text-decoration:none;padding:10px 14px;border:1px solid var(--rule);border-radius:999px;font-size:14px;font-weight:600}
+nav a:hover,nav a:focus-visible{background:var(--chip);color:var(--chipink);outline:none}
+section.exam{border-bottom:1px solid var(--rule)}
+section.exam>.wrap>p.meta{color:var(--mute);margin-top:8px}
+.sub{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 0}
+.sub a{font-size:14px;text-decoration:none;border-bottom:2px solid var(--mint);padding:2px 0;margin-right:12px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;font-size:14px;color:var(--mute)}
+td.a{font:700 17px "Space Grotesk",sans-serif;white-space:nowrap}
+td.a span{display:inline-block;min-width:30px;text-align:center;background:var(--chip);color:var(--chipink);border-radius:6px;padding:1px 8px}
+.mcq td:first-child{width:44px;color:var(--mute)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px;margin:14px 0}
+.card{background:var(--soft);border:1px solid var(--rule);border-radius:10px;padding:14px 16px;overflow-x:auto}
+.card h4{margin:0 0 6px;font:600 15px Inter,sans-serif}
+.card p{margin:6px 0;font-size:15px}
+.mats{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center;padding:6px 0;overflow-x:auto}
+.math{overflow-x:auto;overflow-y:hidden;padding:4px 0}
+.res{display:inline-block;background:var(--chip);color:var(--chipink);border-radius:8px;padding:6px 12px;font-weight:600;margin:6px 0}
+.note{border-left:3px solid var(--mint);padding:4px 0 4px 14px;color:var(--mute);font-size:15px;margin:14px 0}
+pre{overflow-x:auto;background:var(--soft);border:1px solid var(--rule);border-radius:10px;padding:14px;font-size:14px;line-height:1.5}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;overflow-wrap:anywhere}
+ul,ol{padding-left:22px;max-width:76ch}
+li{margin:4px 0}
+.emb td{text-align:center;padding:4px 8px;font-variant-numeric:tabular-nums}
+.emb td:first-child{text-align:right;font-weight:600}
+.emb{width:auto}
+footer{padding:28px max(5vw,16px);color:var(--mute);font-size:14px}
+@media(max-width:820px){header{grid-template-columns:minmax(0,1fr)}.field{border-left:0;border-top:1px solid var(--rule)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header>
+  <div class="t">
+    <h1>NLP exam solutions</h1>
+    <p>Three past exams (MIAI507), solved step by step in the conventions of the course slides. Newest first: 2025–26 is the closest to this year's format.</p>
+    <div class="stats">
+      <div><b>3</b><span>exams</span></div>
+      <div><b>60</b><span>MCQs answered</span></div>
+      <div><b>11</b><span>worked calculations</span></div>
+    </div>
+  </div>
+  <aside class="field">
+    <h2>Formulas the exams reuse</h2>
+    <dl>
+      <dt>Self-attention (slides divide by 8, not √d<sub>k</sub>)</dt>
+      <dd>\( q_i=x_iW^Q,\; k_i=x_iW^K,\; v_i=x_iW^V,\qquad z_i=\sum_j \operatorname{softmax}_j\!\left(\dfrac{q_i\cdot k_j}{8}\right) v_j \)</dd>
+      <dt>Softmax</dt>
+      <dd>\( S(y_i)=\dfrac{e^{y_i}}{\sum_{j=1}^{N} e^{y_j}} \)</dd>
+      <dt>Convolution / pooling output length</dt>
+      <dd>\( L=\dfrac{n-h}{s}+1 \quad (n=\text{rows},\ h=\text{filter or pool height},\ s=\text{stride}) \)</dd>
+      <dt>TF-IDF</dt>
+      <dd>\( \text{tf}(t,d)=\dfrac{\text{count}(t,d)}{\text{words in } d},\quad \text{idf}(t)=\log_{10}\dfrac{N}{\text{df}(t)},\quad \text{tfidf}=\text{tf}\cdot\text{idf} \)</dd>
+      <dt>LoRA extra parameters</dt>
+      <dd>\( W_0\in\mathbb{R}^{d\times k},\ \Delta W=BA,\ B\in\mathbb{R}^{d\times r},\ A\in\mathbb{R}^{r\times k}\ \Rightarrow\ r(d+k) \)</dd>
+    </dl>
+  </aside>
+</header>
+
+<nav aria-label="Exams"><div class="scroll">
+  <a href="#exam-2025">2025–26 exam</a>
+  <a href="#exam-2024">2024–25 exam</a>
+  <a href="#exam-2023">2023–24 exam</a>
+</div></nav>
+
+<!-- ===================== 2025-26 ===================== -->
+<section class="exam band" id="exam-2025"><div class="wrap">
+<h2>2025–26 exam</h2>
+<p class="meta">16/12/2025 · 90 min · 40 MCQs (20 pts), CNN (10 pts), Transformers (20 pts)</p>
+<div class="sub"><a href="#e25-mcq">MCQs</a><a href="#e25-cnn">CNN</a><a href="#e25-tr">Transformer</a></div>
+
+<h3 id="e25-mcq">Section I · Multiple choice</h3>
+<div class="scroll"><table class="mcq">
+<thead><tr><th>Q</th><th>Ans</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>1</td><td class="a"><span>a</span></td><td>Forget gate decides what to discard or keep from the previous cell state. (c) describes the GRU.</td></tr>
+<tr><td>2</td><td class="a"><span>d</span></td><td>Positional encoding injects word order, lost because there is no recurrence.</td></tr>
+<tr><td>3</td><td class="a"><span>d</span></td><td>Skip-gram: target → context. CBOW: context → target.</td></tr>
+<tr><td>4</td><td class="a"><span>c</span></td><td>Slides: an LLM's knowledge is static and it may not “understand” specialised information.</td></tr>
+<tr><td>5</td><td class="a"><span>b</span></td><td>spaCy does not support stemming; it only lemmatizes.</td></tr>
+<tr><td>6</td><td class="a"><span>c</span></td><td>PEFT freezes the base weights: cheaper and less catastrophic forgetting.</td></tr>
+<tr><td>7</td><td class="a"><span>b</span></td><td>1D filters slide over the words and capture local n-gram-like patterns.</td></tr>
+<tr><td>8</td><td class="a"><span>a</span></td><td>Use clear commands (Classify, Summarize…). Say what to do, not what not to do.</td></tr>
+<tr><td>9</td><td class="a"><span>b</span></td><td>TF-IDF rewards frequency in a document and penalises words common across documents.</td></tr>
+<tr><td>10</td><td class="a"><span>a</span></td><td>Handcrafted rules. Rule-based systems have high precision and low recall, so (c) is backwards.</td></tr>
+<tr><td>11</td><td class="a"><span>d</span></td><td>Masking hides future positions from the decoder.</td></tr>
+<tr><td>12</td><td class="a"><span>d</span></td><td>Discriminative = understanding from both directions (BERT). GPT is generative, T5 is text-to-text.</td></tr>
+<tr><td>13</td><td class="a"><span>a</span></td><td>BoW and TF-IDF ignore word order and context.</td></tr>
+<tr><td>14</td><td class="a"><span>d</span></td><td>Temperature = randomness or creativity.</td></tr>
+<tr><td>15</td><td class="a"><span>d</span></td><td>Forgetting pre-training knowledge when fine-tuning on a new task.</td></tr>
+<tr><td>16</td><td class="a"><span>c</span></td><td>Sentiment analysis: a sequence in, one label out.</td></tr>
+<tr><td>17</td><td class="a"><span>c</span></td><td>The retriever returns relevant items from the knowledge base. (b) is the embedding model.</td></tr>
+<tr><td>18</td><td class="a"><span>c</span></td><td>Rules → machine learning → deep learning → LLMs.</td></tr>
+<tr><td>19</td><td class="a"><span>d</span></td><td>Character n-grams give vectors for out-of-vocabulary words.</td></tr>
+<tr><td>20</td><td class="a"><span>d</span></td><td>Max pooling shrinks each feature map and keeps the strongest feature.</td></tr>
+<tr><td>21</td><td class="a"><span>d</span></td><td>Attention lets the decoder focus on different input words for each output word.</td></tr>
+<tr><td>22</td><td class="a"><span>d</span></td><td>CoT = intermediate reasoning steps. (b) is few-shot, (c) is prompt chaining.</td></tr>
+<tr><td>23</td><td class="a"><span>d</span></td><td>Scrapy is “the BOSS”: asynchronous, low CPU, not beginner-friendly.</td></tr>
+<tr><td>24</td><td class="a"><span>b</span></td><td>Orchestrator-workers: subtasks are decided dynamically.</td></tr>
+<tr><td>25</td><td class="a"><span>a</span></td><td>Residual (“Add”) passes the layer input to its output. (c) is the “Norm” part.</td></tr>
+<tr><td>26</td><td class="a"><span>a</span></td><td>Quantization lowers precision, which cuts memory and storage.</td></tr>
+<tr><td>27</td><td class="a"><span>b</span></td><td>Syntactic = the sentence parses two ways. (c) is lexical, (d) is referential.</td></tr>
+<tr><td>28</td><td class="a"><span>b</span></td><td>Hard to connect distant past information to the current step.</td></tr>
+<tr><td>29</td><td class="a"><span>d</span></td><td>Indexing and retrieval by semantic similarity of vectors.</td></tr>
+<tr><td>30</td><td class="a"><span>b</span></td><td>Several perspectives for higher confidence = parallelization (voting).</td></tr>
+<tr><td>31</td><td class="a"><span>c</span></td><td>NER finds people, organisations and places to match questions with answers.</td></tr>
+<tr><td>32</td><td class="a"><span>a</span></td><td>Retraining all parameters is simple but expensive and prone to forgetting.</td></tr>
+<tr><td>33</td><td class="a"><span>b</span></td><td>Binary grammatical relations between words (subject, object…).</td></tr>
+<tr><td>34</td><td class="a"><span>a</span></td><td>Short-term memory lasts one session; long-term memory lasts across sessions.</td></tr>
+<tr><td>35</td><td class="a"><span>d</span></td><td>Chunking groups POS-tagged tokens into phrases (noun phrases).</td></tr>
+<tr><td>36</td><td class="a"><span>c</span></td><td>GRU merges the input and forget gates into one update gate.</td></tr>
+<tr><td>37</td><td class="a"><span>a</span></td><td>Different heads attend in different representation subspaces.</td></tr>
+<tr><td>38</td><td class="a"><span>b</span></td><td>Generate, evaluate, repeat = evaluator-optimizer.</td></tr>
+<tr><td>39</td><td class="a"><span>c</span></td><td>The host coordinates the MCP clients. (d) is a client, (a) is a server.</td></tr>
+<tr><td>40</td><td class="a"><span>d</span></td><td>Output of step 1 feeds step 2 = prompt chaining.</td></tr>
+</tbody></table></div>
+
+<h3 id="e25-cnn">Section II · CNN for text classification</h3>
+<p>Input: 7 words × 4 embedding dimensions (the last row is zero padding). Three filters, stride 1, then ReLU, global max pooling and concatenation.</p>
+<div class="steps">
+  <div class="card"><h4>Input</h4>
+  <table class="emb"><tbody>
+  <tr><td>The</td><td>1</td><td>2</td><td>0</td><td>1</td></tr>
+  <tr><td>dog</td><td>1</td><td>1</td><td>2</td><td>1</td></tr>
+  <tr><td>was</td><td>2</td><td>1</td><td>2</td><td>1</td></tr>
+  <tr><td>chasing</td><td>2</td><td>1</td><td>2</td><td>0</td></tr>
+  <tr><td>my</td><td>2</td><td>0</td><td>2</td><td>1</td></tr>
+  <tr><td>brother</td><td>2</td><td>0</td><td>1</td><td>0</td></tr>
+  <tr><td>pad</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+  </tbody></table></div>
+  <div class="card"><h4>Filters</h4>
+  <div class="mats"><span>\(\displaystyle F_1=\begin{bmatrix}1&-1&1&1\\0&1&-1&0\\1&0&1&-1\\-1&1&-1&1\end{bmatrix}\)</span><span>\(\displaystyle F_2=\begin{bmatrix}1&0&0&-1\\0&1&0&-1\\1&-1&-1&1\end{bmatrix}\)</span><span>\(\displaystyle F_3=\begin{bmatrix}1&0&0&-1\\0&1&0&-1\end{bmatrix}\)</span></div>
+  <p>Each filter is as wide as the embedding, so it only slides down.</p></div>
+</div>
+
+<p><strong>Method.</strong> At each position, take the dot product of every word row with the matching filter row, then add the results: \( c_p=\sum_{j=1}^{h} x_{p+j-1}\cdot r_j \).</p>
+
+<p><strong>Step 1 · Convolution + ReLU.</strong> Feature map lengths: \( L_1=\frac{7-4}{1}+1=4,\; L_2=\frac{7-3}{1}+1=5,\; L_3=\frac{7-2}{1}+1=6 \).</p>
+
+<h4>Filter 1 (4 positions)</h4>
+<div class="steps">
+<div class="card"><h4>Position 1 · The, dog, was, chasing</h4><div class="math">$$\begin{aligned}\text{The}\cdot r_1&=1-2+0+1=0\\\text{dog}\cdot r_2&=0+1-2+0=-1\\\text{was}\cdot r_3&=2+0+2-1=3\\\text{chasing}\cdot r_4&=-2+1-2+0=-3\\c_1&=\mathbf{-1}\end{aligned}$$</div></div>
+<div class="card"><h4>Position 2 · dog, was, chasing, my</h4><div class="math">$$\begin{aligned}\text{dog}\cdot r_1&=1-1+2+1=3\\\text{was}\cdot r_2&=0+1-2+0=-1\\\text{chasing}\cdot r_3&=2+0+2-0=4\\\text{my}\cdot r_4&=-2+0-2+1=-3\\c_2&=\mathbf{3}\end{aligned}$$</div></div>
+<div class="card"><h4>Position 3 · was, chasing, my, brother</h4><div class="math">$$\begin{aligned}\text{was}\cdot r_1&=2-1+2+1=4\\\text{chasing}\cdot r_2&=0+1-2+0=-1\\\text{my}\cdot r_3&=2+0+2-1=3\\\text{brother}\cdot r_4&=-2+0-1+0=-3\\c_3&=\mathbf{3}\end{aligned}$$</div></div>
+<div class="card"><h4>Position 4 · chasing, my, brother, pad</h4><div class="math">$$\begin{aligned}\text{chasing}\cdot r_1&=2-1+2+0=3\\\text{my}\cdot r_2&=0+0-2+0=-2\\\text{brother}\cdot r_3&=2+0+1-0=3\\\text{pad}\cdot r_4&=0\\c_4&=\mathbf{4}\end{aligned}$$</div></div>
+</div>
+<div class="math">$$F_1:\ [-1,\ 3,\ 3,\ 4]\ \xrightarrow{\text{ReLU}}\ [0,\ 3,\ 3,\ 4]$$</div>
+
+<h4>Filter 2 (5 positions)</h4>
+<div class="steps">
+<div class="card"><h4>Pos 1 · The, dog, was</h4><div class="math">$$\begin{aligned}&1+0+0-1=0\\&0+1+0-1=0\\&2-1-2+1=0\\c_1&=\mathbf{0}\end{aligned}$$</div></div>
+<div class="card"><h4>Pos 2 · dog, was, chasing</h4><div class="math">$$\begin{aligned}&1+0+0-1=0\\&0+1+0-1=0\\&2-1-2+0=-1\\c_2&=\mathbf{-1}\end{aligned}$$</div></div>
+<div class="card"><h4>Pos 3 · was, chasing, my</h4><div class="math">$$\begin{aligned}&2+0+0-1=1\\&0+1+0-0=1\\&2-0-2+1=1\\c_3&=\mathbf{3}\end{aligned}$$</div></div>
+<div class="card"><h4>Pos 4 · chasing, my, brother</h4><div class="math">$$\begin{aligned}&2+0+0-0=2\\&0+0+0-1=-1\\&2-0-1+0=1\\c_4&=\mathbf{2}\end{aligned}$$</div></div>
+<div class="card"><h4>Pos 5 · my, brother, pad</h4><div class="math">$$\begin{aligned}&2+0+0-1=1\\&0+0+0-0=0\\&0\\c_5&=\mathbf{1}\end{aligned}$$</div></div>
+</div>
+<div class="math">$$F_2:\ [0,\ -1,\ 3,\ 2,\ 1]\ \xrightarrow{\text{ReLU}}\ [0,\ 0,\ 3,\ 2,\ 1]$$</div>
+
+<h4>Filter 3 (6 positions)</h4>
+<p class="note">F₃ is exactly the first two rows of F₂, so reuse those row products: word·r₁ and word·r₂ are already known.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Position</th><th>Rows</th><th>Row 1</th><th>Row 2</th><th>Sum</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>The, dog</td><td>0</td><td>0</td><td><b>0</b></td></tr>
+<tr><td>2</td><td>dog, was</td><td>0</td><td>0</td><td><b>0</b></td></tr>
+<tr><td>3</td><td>was, chasing</td><td>1</td><td>1</td><td><b>2</b></td></tr>
+<tr><td>4</td><td>chasing, my</td><td>2</td><td>−1</td><td><b>1</b></td></tr>
+<tr><td>5</td><td>my, brother</td><td>1</td><td>0</td><td><b>1</b></td></tr>
+<tr><td>6</td><td>brother, pad</td><td>2</td><td>0</td><td><b>2</b></td></tr>
+</tbody></table></div>
+<div class="math">$$F_3:\ [0,\ 0,\ 2,\ 1,\ 1,\ 2]\ \xrightarrow{\text{ReLU}}\ [0,\ 0,\ 2,\ 1,\ 1,\ 2]$$</div>
+
+<p><strong>Step 2 · Global max pooling.</strong></p>
+<div class="math">$$\max(0,3,3,4)=4,\qquad \max(0,0,3,2,1)=3,\qquad \max(0,0,2,1,1,2)=2$$</div>
+<p><strong>Step 3 · Concatenation.</strong></p>
+<div class="res">\( \text{feature vector}=[\,4,\ 3,\ 2\,] \) · dimension 3, as the hint says</div>
+
+<h3 id="e25-tr">Section III · Transformer self-attention</h3>
+<div class="mats"><span>\(\displaystyle X=\begin{bmatrix}1&0&1&0\\1&1&1&0\\1&1&1&1\end{bmatrix}\)</span><span>\(\displaystyle W^Q=\begin{bmatrix}1&0&1\\1&1&0\\0&1&0\\0&1&1\end{bmatrix}\)</span><span>\(\displaystyle W^K=\begin{bmatrix}1&0&0\\1&0&0\\1&1&0\\1&1&1\end{bmatrix}\)</span><span>\(\displaystyle W^V=\begin{bmatrix}1&1&1\\1&1&0\\1&0&1\\0&1&0\end{bmatrix}\)</span></div>
+<p><strong>Step 1 · Queries, keys, values.</strong> When x is all 0s and 1s, x·W is just the sum of the rows of W where x has a 1. For example, \( q_1=x_1W^Q=\text{row}_1+\text{row}_3=[1,0,1]+[0,1,0]=[1,1,1] \).</p>
+<div class="mats"><span>\(\displaystyle Q=XW^Q=\begin{bmatrix}1&1&1\\2&2&1\\2&3&2\end{bmatrix}\)</span><span>\(\displaystyle K=XW^K=\begin{bmatrix}2&1&0\\3&1&0\\4&2&1\end{bmatrix}\)</span><span>\(\displaystyle V=XW^V=\begin{bmatrix}2&1&2\\3&2&2\\3&3&2\end{bmatrix}\)</span></div>
+<p><strong>Step 2 · Scores</strong> \( s_{ij}=q_i\cdot k_j \). For example, \( q_1\cdot k_3=1\cdot4+1\cdot2+1\cdot1=7 \).</p>
+<div class="math">$$S=QK^{\top}=\begin{bmatrix}3&4&7\\6&8&13\\7&9&16\end{bmatrix}$$</div>
+<p><strong>Step 3 · Divide by 8.</strong></p>
+<div class="math">$$\frac{S}{8}=\begin{bmatrix}0.375&0.5&0.875\\0.75&1&1.625\\0.875&1.125&2\end{bmatrix}$$</div>
+<p><strong>Step 4 · Softmax on each row.</strong></p>
+<div class="math">$$\begin{aligned}\text{row }1:&\ \frac{(e^{0.375},e^{0.5},e^{0.875})}{\Sigma}=\frac{(1.455,\,1.649,\,2.399)}{5.503}=(0.264,\ 0.300,\ 0.436)\\[4pt]\text{row }2:&\ \frac{(e^{0.75},e^{1},e^{1.625})}{\Sigma}=\frac{(2.117,\,2.718,\,5.078)}{9.913}=(0.214,\ 0.274,\ 0.512)\\[4pt]\text{row }3:&\ \frac{(e^{0.875},e^{1.125},e^{2})}{\Sigma}=\frac{(2.399,\,3.080,\,7.389)}{12.868}=(0.186,\ 0.239,\ 0.574)\end{aligned}$$</div>
+<p><strong>Steps 5 & 6 · Weight each value vector and sum.</strong></p>
+<div class="math">$$\begin{aligned}z_1&=0.264\,[2,1,2]+0.300\,[3,2,2]+0.436\,[3,3,2]=[2.74,\ 2.17,\ 2.00]\\z_2&=0.214\,[2,1,2]+0.274\,[3,2,2]+0.512\,[3,3,2]=[2.79,\ 2.30,\ 2.00]\\z_3&=0.186\,[2,1,2]+0.239\,[3,2,2]+0.574\,[3,3,2]=[2.81,\ 2.39,\ 2.00]\end{aligned}$$</div>
+<div class="res">\( Z_1=[2.74,\,2.17,\,2.00]\quad Z_2=[2.79,\,2.30,\,2.00]\quad Z_3=[2.81,\,2.39,\,2.00] \)</div>
+<p class="note">Sanity check: every value vector ends in 2 and each softmax row sums to 1, so every z must end in 2.00.</p>
+</div></section>
+
+<!-- ===================== 2024-25 ===================== -->
+<section class="exam band" id="exam-2024"><div class="wrap">
+<h2>2024–25 exam</h2>
+<p class="meta">19/3/2025 · 120 min · MCQ, short answers, regex, CNN, Word2Vec, Transformers, prompting, LoRA</p>
+<div class="sub"><a href="#e24-mcq">MCQs</a><a href="#e24-short">Short answers</a><a href="#e24-re">Regex</a><a href="#e24-cnn">CNN</a><a href="#e24-w2v">Word2Vec</a><a href="#e24-tr">Transformer</a><a href="#e24-pe">Prompting</a><a href="#e24-lora">LoRA</a></div>
+
+<h3 id="e24-mcq">Section I · Multiple choice</h3>
+<div class="scroll"><table class="mcq">
+<thead><tr><th>Q</th><th>Ans</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>1</td><td class="a"><span>d</span></td><td>BeautifulSoup. Pandas handles data frames, spaCy is NLP, Keras is deep learning.</td></tr>
+<tr><td>2</td><td class="a"><span>b</span></td><td>Durability: websites keep changing. The other slide challenge is Variety.</td></tr>
+<tr><td>3</td><td class="a"><span>a</span></td><td>POS tagging. BERT and LSTM are models; count vectorization is feature engineering.</td></tr>
+<tr><td>4</td><td class="a"><span>b</span></td><td>Feedback (recurrent) connections: the hidden state loops back.</td></tr>
+<tr><td>5</td><td class="a"><span>a</span></td><td>Slide: “Main issue with word2vec: fixed embeddings”. BERT gives contextual ones.</td></tr>
+<tr><td>6</td><td class="a"><span>b</span></td><td>A neural network architecture.</td></tr>
+<tr><td>7</td><td class="a"><span>d</span></td><td>LangChain: “framework that enables quick and easy development of applications that make use of LLMs”.</td></tr>
+<tr><td>8</td><td class="a"><span>d</span></td><td>Lemmatization uses the dictionary form. Stemming just chops suffixes.</td></tr>
+<tr><td>9</td><td class="a"><span>d</span></td><td>Topic modeling finds what a collection of articles discusses, giving tags.</td></tr>
+<tr><td>10</td><td class="a"><span>b</span></td><td>Self-attention weighs every other word when encoding each word.</td></tr>
+</tbody></table></div>
+
+<h3 id="e24-short">Section II · Short answers</h3>
+<ol>
+<li><strong>Ambiguity.</strong> Sentence 1, <em>“She took the right turn to get to the right place”</em>: <strong>lexical</strong>, because “right” means a direction and also “correct”. Sentence 2, <em>“Flying planes can be dangerous”</em>: <strong>syntactic</strong>, because it parses two ways (the act of flying planes, or planes that are flying).</li>
+<li><strong>Sparsity.</strong> A vocabulary often has more than 50,000 words, but one document uses maybe 100. Each document vector is then almost all zeros, which wastes memory and makes distances between vectors less meaningful (“distance saturation”). It limits frequency-based methods: one-hot encoding, Bag-of-Words, Bag-of-N-grams and TF-IDF.</li>
+<li><strong>NER categories:</strong> Person, Organization, Location (GPE), Date/Time, Money.</li>
+<li><strong>LangChain components:</strong> chat models, prompt templates, output parsers, document loaders, text splitters, embedding models, vector stores, retrievers, tools. <em>Example:</em> a <strong>vector store</strong> is a specialised database that indexes embedding vectors and retrieves the chunks most semantically similar to a query, the core of RAG.</li>
+<li><strong>RNN types:</strong> one-to-many → image captioning; many-to-one → sentiment analysis or topic classification; many-to-many (seq2seq) → machine translation.</li>
+</ol>
+
+<h3 id="e24-re">Section III · Regex: predict the output</h3>
+<pre><code>pattern = r'\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b'</code></pre>
+<p>The pattern is: username characters, then <code>@</code>, then domain characters, then a literal dot, then <strong>at least 2 letters</strong>.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Candidate</th><th>Match?</th><th>Reason</th></tr></thead>
+<tbody>
+<tr><td><code>support@example.com</code></td><td>Yes</td><td>domain “example”, then “.com”</td></tr>
+<tr><td><code>admin@company.org</code></td><td>Yes</td><td>The final “.” after it is not part of the match.</td></tr>
+<tr><td><code>user@domain</code></td><td>No</td><td>No dot and top-level domain after the domain.</td></tr>
+<tr><td><code>user@.com</code></td><td>No</td><td>The domain part needs at least one character before the final <code>\.</code></td></tr>
+<tr><td><code>test@site.c</code></td><td>No</td><td>The top-level domain “c” is shorter than 2 letters.</td></tr>
+<tr><td><code>info@my-site123.com</code></td><td>Yes</td><td>Hyphen and digits are allowed in the domain.</td></tr>
+<tr><td><code>feedback@sub.domain.co.uk</code></td><td>Yes</td><td>The domain part is greedy (“sub.domain.co”), then “.uk”.</td></tr>
+</tbody></table></div>
+<pre><code>['support@example.com', 'admin@company.org', 'info@my-site123.com', 'feedback@sub.domain.co.uk']</code></pre>
+
+<h3 id="e24-cnn">Section IV · CNN (stride 2, max-pool 2 with stride 1)</h3>
+<div class="steps">
+<div class="card"><h4>Input</h4>
+<table class="emb"><tbody>
+<tr><td>The</td><td>2</td><td>1</td><td>0</td><td>1</td></tr>
+<tr><td>dog</td><td>2</td><td>1</td><td>2</td><td>1</td></tr>
+<tr><td>was</td><td>1</td><td>1</td><td>2</td><td>1</td></tr>
+<tr><td>chasing</td><td>2</td><td>2</td><td>2</td><td>1</td></tr>
+<tr><td>my</td><td>2</td><td>0</td><td>1</td><td>1</td></tr>
+<tr><td>brother</td><td>1</td><td>0</td><td>2</td><td>2</td></tr>
+<tr><td>pad</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+</tbody></table></div>
+<div class="card"><h4>Filters and sizes</h4>
+<div class="math">$$F_1=\begin{bmatrix}1&-1&0&1\\0&1&-1&-1\\1&0&1&-1\end{bmatrix}\quad F_2=\begin{bmatrix}1&0&0&-1\\0&1&0&-1\\1&-1&-1&1\end{bmatrix}$$</div>
+<div class="math">$$L_{\text{conv}}=\frac{7-3}{2}+1=3\qquad L_{\text{pool}}=\frac{3-2}{1}+1=2$$</div>
+<p>With stride 2 the filter starts at rows 1, 3 and 5.</p></div>
+</div>
+<p><strong>a. Convolution</strong></p>
+<div class="steps">
+<div class="card"><h4>F₁ · rows 1–3 (The, dog, was)</h4><div class="math">$$\begin{aligned}&2-1+0+1=2\\&0+1-2-1=-2\\&1+0+2-1=2\\c_1&=\mathbf{2}\end{aligned}$$</div></div>
+<div class="card"><h4>F₁ · rows 3–5 (was, chasing, my)</h4><div class="math">$$\begin{aligned}&1-1+0+1=1\\&0+2-2-1=-1\\&2+0+1-1=2\\c_2&=\mathbf{2}\end{aligned}$$</div></div>
+<div class="card"><h4>F₁ · rows 5–7 (my, brother, pad)</h4><div class="math">$$\begin{aligned}&2-0+0+1=3\\&0+0-2-2=-4\\&0\\c_3&=\mathbf{-1}\end{aligned}$$</div></div>
+<div class="card"><h4>F₂ · rows 1–3</h4><div class="math">$$\begin{aligned}&2+0+0-1=1\\&0+1+0-1=0\\&1-1-2+1=-1\\c_1&=\mathbf{0}\end{aligned}$$</div></div>
+<div class="card"><h4>F₂ · rows 3–5</h4><div class="math">$$\begin{aligned}&1+0+0-1=0\\&0+2+0-1=1\\&2-0-1+1=2\\c_2&=\mathbf{3}\end{aligned}$$</div></div>
+<div class="card"><h4>F₂ · rows 5–7</h4><div class="math">$$\begin{aligned}&2+0+0-1=1\\&0+0+0-2=-2\\&0\\c_3&=\mathbf{-1}\end{aligned}$$</div></div>
+</div>
+<p><strong>b. ReLU</strong> and <strong>c. max pooling</strong> (window 2, stride 1)</p>
+<div class="math">$$\begin{aligned}F_1:&\ [2,\,2,\,-1]\xrightarrow{\text{ReLU}}[2,\,2,\,0]\xrightarrow{\text{pool}}[\max(2,2),\ \max(2,0)]=[2,\ 2]\\F_2:&\ [0,\,3,\,-1]\xrightarrow{\text{ReLU}}[0,\,3,\,0]\xrightarrow{\text{pool}}[\max(0,3),\ \max(3,0)]=[3,\ 3]\end{aligned}$$</div>
+<div class="res">Pooled maps: F₁ → [2, 2], F₂ → [3, 3]</div>
+
+<h3 id="e24-w2v">Section V · Word2Vec (V = 50,000, N = 300, window 3)</h3>
+<div class="math">$$x\in\mathbb{R}^{1\times V}\xrightarrow{\;W\in\mathbb{R}^{V\times N}\;}h\in\mathbb{R}^{1\times N}\xrightarrow{\;W'\in\mathbb{R}^{N\times V}\;}y=\operatorname{softmax}(hW')\in\mathbb{R}^{1\times V}$$</div>
+<p>A window of 3 means the centre word plus one word on each side, so CBOW takes \( C=2 \) context words.</p>
+<div class="scroll"><table>
+<thead><tr><th>Layer</th><th>Skip-gram</th><th>CBOW</th></tr></thead>
+<tbody>
+<tr><td>a) Input</td><td>\(1\times 50{,}000\) (one-hot target word)</td><td>\(2\times 50{,}000\) (two one-hot context words)</td></tr>
+<tr><td>b) Hidden</td><td>\(1\times 300\), weights \(50{,}000\times300\)</td><td>\(1\times300\), the average \(h=\tfrac{1}{C}\sum_c x_cW\)</td></tr>
+<tr><td>c) Output</td><td>\(1\times 50{,}000\) (softmax over vocabulary)</td><td>\(1\times 50{,}000\)</td></tr>
+</tbody></table></div>
+<p><strong>d) Skip-gram training samples</strong>, as (target, context) pairs for “Artificial Intelligence is a trending field”:</p>
+<div class="math">$$\begin{aligned}&(\text{Artificial},\text{Intelligence})\\&(\text{Intelligence},\text{Artificial}),\ (\text{Intelligence},\text{is})\\&(\text{is},\text{Intelligence}),\ (\text{is},\text{a})\\&(\text{a},\text{is}),\ (\text{a},\text{trending})\\&(\text{trending},\text{a}),\ (\text{trending},\text{field})\\&(\text{field},\text{trending})\end{aligned}$$</div>
+<p>That's 10 pairs. The first and last words get one neighbour each, the others two.</p>
+
+<h3 id="e24-tr">Section VI · Transformer self-attention (3 inputs)</h3>
+<div class="mats"><span>\(\displaystyle X=\begin{bmatrix}1&0&1\\2&1&1\\1&2&1\end{bmatrix}\)</span><span>\(\displaystyle W^Q=\begin{bmatrix}1&0\\1&1\\0&1\end{bmatrix}\)</span><span>\(\displaystyle W^K=\begin{bmatrix}0&1\\1&1\\1&1\end{bmatrix}\)</span><span>\(\displaystyle W^V=\begin{bmatrix}1&0\\1&1\\0&0\end{bmatrix}\)</span></div>
+<p><strong>Step 1.</strong> For example, \( q_2=2[1,0]+1[1,1]+1[0,1]=[3,2] \).</p>
+<div class="mats"><span>\(\displaystyle Q=\begin{bmatrix}1&1\\3&2\\3&3\end{bmatrix}\)</span><span>\(\displaystyle K=\begin{bmatrix}1&2\\2&4\\3&4\end{bmatrix}\)</span><span>\(\displaystyle V=\begin{bmatrix}1&0\\3&1\\3&2\end{bmatrix}\)</span></div>
+<p><strong>Steps 2–3 · Scores, then divide by 8.</strong></p>
+<div class="math">$$S=QK^{\top}=\begin{bmatrix}3&6&7\\7&14&17\\9&18&21\end{bmatrix}\qquad \frac{S}{8}=\begin{bmatrix}0.375&0.75&0.875\\0.875&1.75&2.125\\1.125&2.25&2.625\end{bmatrix}$$</div>
+<p><strong>Step 4 · Softmax.</strong></p>
+<div class="math">$$\begin{aligned}\text{row }1:&\ \frac{(1.455,\,2.117,\,2.399)}{5.971}=(0.244,\ 0.355,\ 0.402)\\\text{row }2:&\ \frac{(2.399,\,5.755,\,8.373)}{16.527}=(0.145,\ 0.348,\ 0.507)\\\text{row }3:&\ \frac{(3.080,\,9.488,\,13.804)}{26.372}=(0.117,\ 0.360,\ 0.523)\end{aligned}$$</div>
+<p><strong>Steps 5–6.</strong></p>
+<div class="math">$$\begin{aligned}z_1&=0.244[1,0]+0.355[3,1]+0.402[3,2]=[2.51,\ 1.16]\\z_2&=0.145[1,0]+0.348[3,1]+0.507[3,2]=[2.71,\ 1.36]\\z_3&=0.117[1,0]+0.360[3,1]+0.523[3,2]=[2.77,\ 1.41]\end{aligned}$$</div>
+<div class="res">\( Z_1=[2.51,\,1.16]\quad Z_2=[2.71,\,1.36]\quad Z_3=[2.77,\,1.41] \)</div>
+<p class="note">A difference of ±0.01 from rounding the softmax weights is fine.</p>
+
+<h3 id="e24-pe">Section VII · Prompt engineering techniques</h3>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Scenario</th><th>Technique</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>1 · Medical Q&amp;A from a few examples</td><td><strong>Few-shot</strong></td><td>Put a few domain examples in the prompt so the model copies how to answer similar questions.</td></tr>
+<tr><td>2 · Booking chatbot that reasons through steps</td><td><strong>ReAct</strong></td><td>Alternates reasoning traces with actions (checking availability, booking) using tools.</td></tr>
+<tr><td>3 · Pull from a prompt database, then generate</td><td><strong>RAG</strong></td><td>The retriever fetches relevant prompts from the knowledge base and the LLM generates new ones from them.</td></tr>
+<tr><td>4 · Maths tutor showing each step</td><td><strong>Chain-of-Thought</strong></td><td>Produces intermediate reasoning steps before the final answer.</td></tr>
+</tbody></table></div>
+
+<h3 id="e24-lora">Section VIII · LoRA parameter count</h3>
+<div class="math">$$W_0\in\mathbb{R}^{10000\times1000},\qquad \Delta W=BA,\quad B\in\mathbb{R}^{10000\times4},\ A\in\mathbb{R}^{4\times1000}$$</div>
+<div class="math">$$\#\text{params}=10000\times4+4\times1000=40{,}000+4{,}000=44{,}000$$</div>
+<div class="res">44,000 trainable parameters, which is \( \tfrac{44{,}000}{10{,}000{,}000}=0.44\% \) of the original</div>
+</div></section>
+
+<!-- ===================== 2023-24 ===================== -->
+<section class="exam band" id="exam-2023"><div class="wrap">
+<h2>2023–24 exam</h2>
+<p class="meta">3/2024 · 120 min · MCQ, short answers, regex, TF-IDF, Word2Vec, Transformers</p>
+<div class="sub"><a href="#e23-mcq">MCQs</a><a href="#e23-short">Short answers</a><a href="#e23-re">Regex</a><a href="#e23-tfidf">TF-IDF</a><a href="#e23-w2v">Word2Vec</a><a href="#e23-tr">Transformer</a></div>
+
+<h3 id="e23-mcq">Section I · Multiple choice</h3>
+<div class="scroll"><table class="mcq">
+<thead><tr><th>Q</th><th>Ans</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>1</td><td class="a"><span>b</span></td><td>spaCy is an NLP library, not a scraper.</td></tr>
+<tr><td>2</td><td class="a"><span>b</span></td><td>Variety: every website is different. Productivity and ambiguity are general NLP challenges.</td></tr>
+<tr><td>3</td><td class="a"><span>c</span></td><td>Count vectorization is feature engineering, not preprocessing.</td></tr>
+<tr><td>4</td><td class="a"><span>d</span></td><td>Dependency parsing gives the relations between the words of a sentence.</td></tr>
+<tr><td>5</td><td class="a"><span>d</span></td><td>Gensim trains Word2Vec.</td></tr>
+<tr><td>6</td><td class="a"><span>d</span></td><td>Lemmatization uses the dictionary form.</td></tr>
+<tr><td>7</td><td class="a"><span>a</span></td><td>Users' response to a product = sentiment analysis.</td></tr>
+<tr><td>8</td><td class="a"><span>c</span></td><td>LSA uses SVD. LDA is probabilistic.</td></tr>
+<tr><td>9</td><td class="a"><span>c</span></td><td>CBOW is faster and better for frequent words; skip-gram is better for small data and rare words.</td></tr>
+<tr><td>10</td><td class="a"><span>d</span></td><td>Positional encoding gives word order.</td></tr>
+</tbody></table></div>
+
+<h3 id="e23-short">Section II · Short answers</h3>
+<ol>
+<li><strong>Why NLP is trending:</strong> huge amounts of online text (70 billion web pages, 9,000 tweets a second), freely available pretrained models (FastText, TF Hub, GPT), an open ecosystem, cheap high-performance hardware (GPUs) and cloud resources.</li>
+<li><strong>Types of ambiguity:</strong> lexical (“It was cool”), syntactic (“I saw the girl with the binocular”), referential (“Kiran went to Sunita. She said…”). <em>“The chicken is ready to eat”</em> is <strong>syntactic</strong>: the chicken is either the one eating or the food being eaten, two different sentence structures.</li>
+<li><strong>Use cases:</strong> question answering, spam detection, sentiment analysis, machine translation, text correction, information extraction, text generation. <em>Example:</em> spam detection classifies incoming emails as spam or not, so unwanted mail never reaches the inbox.</li>
+<li><strong>Data acquisition techniques:</strong> existing public datasets, internal databases, domain-specific collection, web scraping, existing APIs. <em>Example:</em> APIs (Twitter, News, Wikipedia) are easy to use and well documented, with consistent, legally compliant data.</li>
+<li><strong>spaCy</strong> suits development: it ships the best algorithm for each task, performs well and supports word vectors. NLTK offers several algorithms per task, performs worse and suits research.</li>
+<li><strong>A limitation of Bag-of-Words:</strong> no context. It ignores word order, so “Dog bites man” and “Man bites dog” get identical vectors. Other limitations: no semantics (synonyms are unrelated dimensions), polysemy (one vector for “bank”) and sparsity.</li>
+<li><strong>NER categories:</strong> Person, Organization, Location, Date/Time (also Money).</li>
+<li><strong>Attention in encoder-decoder:</strong> without attention, the decoder gets one fixed context vector (the encoder's last hidden state) for the whole output. With attention, each decoder step computes its <em>own</em> context vector as a weighted sum of <em>all</em> encoder hidden states, with weights from a softmax over alignment scores, so it focuses on the input words that matter for the word it is producing:
+<div class="math">$$c_t=\sum_{i=1}^{n}\alpha_{t,i}\,h_i,\qquad \alpha_{t,i}=\operatorname{softmax}_i\big(\text{score}(s_{t-1},h_i)\big)$$</div></li>
+</ol>
+
+<h3 id="e23-re">Section III · Regex: extract Tesla, IBM, Mozilla</h3>
+<pre><code>import re
+pattern = r'\b([A-Z][A-Za-z]*)\s+(?:Inc\.|Corporation|Foundation)'
+re.findall(pattern, text)   # ['Tesla', 'IBM', 'Mozilla']</code></pre>
+<ul>
+<li><code>\b([A-Z][A-Za-z]*)</code> captures a capitalised word: the organisation name.</li>
+<li><code>\s+(?:Inc\.|Corporation|Foundation)</code> requires a company suffix after it without capturing it, so <code>findall</code> returns only the name.</li>
+<li>“Elon Musk” and “Firefox” are not followed by a suffix, so they are skipped. Checked by running it on the sample text.</li>
+</ul>
+
+<h3 id="e23-tfidf">Section IV · TF-IDF</h3>
+<p>D1 “The cat sat on the mat.” (6 words) · D2 “The dog chased the cat.” (5 words) · D3 “The cat is black.” (4 words) · \(N=3\). As in the slides, every word counts toward the document length.</p>
+<p><strong>IDF</strong></p>
+<div class="math">$$\text{idf}(\text{cat})=\log_{10}\tfrac{3}{3}=0\qquad \text{idf}(\text{sat, mat, dog, chased, black})=\log_{10}\tfrac{3}{1}=0.477$$</div>
+<p><strong>TF × IDF</strong></p>
+<div class="math">$$\begin{aligned}\text{D1}:&\ \text{sat}=\text{mat}=\tfrac16\times0.477=0.080\\\text{D2}:&\ \text{dog}=\text{chased}=\tfrac15\times0.477=0.095\\\text{D3}:&\ \text{black}=\tfrac14\times0.477=0.119\\&\ \text{cat}=\text{tf}\times0=0\ \text{everywhere}\end{aligned}$$</div>
+<div class="scroll"><table>
+<thead><tr><th></th><th>cat</th><th>sat</th><th>mat</th><th>dog</th><th>chased</th><th>black</th></tr></thead>
+<tbody>
+<tr><td><b>D1</b></td><td>0</td><td><b>0.080</b></td><td><b>0.080</b></td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td><b>D2</b></td><td>0</td><td>0</td><td>0</td><td><b>0.095</b></td><td><b>0.095</b></td><td>0</td></tr>
+<tr><td><b>D3</b></td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td><b>0.119</b></td></tr>
+</tbody></table></div>
+<p class="note">“cat” appears in every document, so its IDF is 0 and it carries no weight.</p>
+
+<h3 id="e23-w2v">Section V · Word2Vec (V = 10,000, N = 200, window 3)</h3>
+<div class="scroll"><table>
+<thead><tr><th>Layer</th><th>Skip-gram</th><th>CBOW</th></tr></thead>
+<tbody>
+<tr><td>a) Input</td><td>\(1\times10{,}000\)</td><td>\(2\times10{,}000\) (C = 2 context words)</td></tr>
+<tr><td>b) Hidden</td><td>\(1\times200\), weights \(10{,}000\times200\)</td><td>\(1\times200\) (average of the 2 projections)</td></tr>
+<tr><td>c) Output</td><td>\(1\times10{,}000\)</td><td>\(1\times10{,}000\)</td></tr>
+</tbody></table></div>
+<p><strong>d) Training samples</strong> for “The dog chased the cat”:</p>
+<div class="steps">
+<div class="card"><h4>Skip-gram: (target, context)</h4><div class="math">$$\begin{aligned}&(\text{The},\text{dog})\\&(\text{dog},\text{The}),\ (\text{dog},\text{chased})\\&(\text{chased},\text{dog}),\ (\text{chased},\text{the})\\&(\text{the},\text{chased}),\ (\text{the},\text{cat})\\&(\text{cat},\text{the})\end{aligned}$$</div><p>8 pairs</p></div>
+<div class="card"><h4>CBOW: context → target</h4><div class="math">$$\begin{aligned}&[\text{dog}]\to\text{The}\\&[\text{The},\text{chased}]\to\text{dog}\\&[\text{dog},\text{the}]\to\text{chased}\\&[\text{chased},\text{cat}]\to\text{the}\\&[\text{the}]\to\text{cat}\end{aligned}$$</div><p>5 samples</p></div>
+</div>
+<p class="note">This follows the slides' source (The Illustrated Word2Vec), where the window counts the centre word. If your class used “3 words on each side”, every word pairs with every word within distance 3 and CBOW's input becomes \(6\times V\).</p>
+
+<h3 id="e23-tr">Section VI · Transformer self-attention (2 inputs)</h3>
+<div class="mats"><span>\(\displaystyle x_1=[0,5,2],\ x_2=[2,0,1]\)</span><span>\(\displaystyle W^Q=\begin{bmatrix}1&0\\1&1\\0&1\end{bmatrix}\)</span><span>\(\displaystyle W^K=\begin{bmatrix}0&1\\1&1\\1&1\end{bmatrix}\)</span><span>\(\displaystyle W^V=\begin{bmatrix}1&0\\1&1\\0&0\end{bmatrix}\)</span></div>
+<p><strong>Step 1.</strong></p>
+<div class="math">$$\begin{aligned}q_1&=5[1,1]+2[0,1]=[5,7] & q_2&=2[1,0]+1[0,1]=[2,1]\\k_1&=5[1,1]+2[1,1]=[7,7] & k_2&=2[0,1]+1[1,1]=[1,3]\\v_1&=5[1,1]+2[0,0]=[5,5] & v_2&=2[1,0]=[2,0]\end{aligned}$$</div>
+<div class="steps">
+<div class="card"><h4>z₁ (query q₁)</h4><div class="math">$$\begin{aligned}\text{score}&:\ q_1\cdot k_1=35+49=84,\quad q_1\cdot k_2=5+21=26\\\div 8&:\ 10.5,\quad 3.25\\\text{softmax}&:\ \tfrac{36315.5}{36341.3}=0.9993,\quad \tfrac{25.8}{36341.3}=0.0007\\z_1&=0.9993[5,5]+0.0007[2,0]=[5.00,\ 5.00]\end{aligned}$$</div></div>
+<div class="card"><h4>z₂ (query q₂)</h4><div class="math">$$\begin{aligned}\text{score}&:\ q_2\cdot k_1=14+7=21,\quad q_2\cdot k_2=2+3=5\\\div 8&:\ 2.625,\quad 0.625\\\text{softmax}&:\ \tfrac{13.80}{15.67}=0.881,\quad \tfrac{1.87}{15.67}=0.119\\z_2&=0.881[5,5]+0.119[2,0]=[4.64,\ 4.40]\end{aligned}$$</div></div>
+</div>
+<div class="res">\( Z_1\approx[5.00,\,5.00]\qquad Z_2=[4.64,\,4.40] \)</div>
+<p class="note">Cross-check: Lecture 9 does this exact exercise with x₁ = [0, 1, 2] and gets z₁ = [1.44, 0.56] and z₂ = [1.38, 0.62]. The exam changes the 1 to a 5.</p>
+</div></section>
+
+<footer><div class="wrap">Solutions follow the MIAI507 slide conventions: divide by 8, log base 10, TF normalised by document length. Every numeric answer was checked by running it in code.</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>
+{
+  const go = () => window.renderMathInElement && renderMathInElement(document.body, {
+    delimiters: [{left: "$$", right: "$$", display: true}, {left: "\\(", right: "\\)", display: false}],
+    throwOnError: false
+  });
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
+}
+</script>
+</body>
+</html>
